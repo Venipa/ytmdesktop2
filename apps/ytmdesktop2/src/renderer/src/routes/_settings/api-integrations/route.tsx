@@ -51,6 +51,7 @@ function ApiIntegrationsStatusBar() {
 	const running = statusQuery.data?.running === true;
 	const authRequired = statusQuery.data?.authRequired === true;
 	const port = statusQuery.data?.port ?? 13091;
+	const host = statusQuery.data?.host ?? "127.0.0.1";
 
 	const serverLabel = !enabled ? "Disabled" : running ? "Running" : "Stopped";
 	const serverActive = enabled && running;
@@ -62,7 +63,7 @@ function ApiIntegrationsStatusBar() {
 					<span className="font-medium text-foreground/80">API</span>
 					<StatusDot active={serverActive} />
 					<Badge variant={serverActive ? "default" : "secondary"}>{serverLabel}</Badge>
-					{enabled && <span className="font-mono text-[11px]">127.0.0.1:{port}</span>}
+					{enabled && <span className="font-mono text-[11px]">{host}:{port}</span>}
 				</div>
 				<span className="hidden h-3 w-px bg-border sm:block" aria-hidden />
 				<div className="flex items-center gap-2">

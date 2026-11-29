@@ -17,7 +17,7 @@ export default class ApiProvider extends BaseProvider implements AfterInit {
 		if (!this._settingsBound) {
 			this._settingsBound = true;
 			this.settingsProvider.onSettingChange(
-				["api.enabled", "api.port", "api.authRequired"],
+				["api.enabled", "api.port", "api.host", "api.authRequired"],
 				(_value, _prev, key) => void this.__onApiSettingChange(key),
 				{ debounce: 200 },
 			);
@@ -47,7 +47,7 @@ export default class ApiProvider extends BaseProvider implements AfterInit {
 	}
 
 	private async __onApiSettingChange(key: string) {
-		if (key === "api.enabled" || key === "api.port" || key === "api.authRequired") {
+		if (key === "api.enabled" || key === "api.port" || key === "api.host" || key === "api.authRequired") {
 			await this.startOrStopFromSettings();
 		}
 	}

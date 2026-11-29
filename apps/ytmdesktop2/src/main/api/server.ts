@@ -1,4 +1,7 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { type ServerType, serve, upgradeWebSocket } from "@hono/node-server";
+import { resolveApiHost as resolveConfiguredHost } from "@main/api/apiSecurity";
 import { resolveEmbedsRoot } from "@main/api/resolveEmbedsRoot";
 import { tryServeEmbedFile } from "@main/api/serveEmbeds";
 import { isDevelopment } from "@main/infra/devUtils";
@@ -11,8 +14,6 @@ import { createLogger } from "@shared/utils/console";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { WSContext } from "hono/ws";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { WebSocketServer } from "ws";
 
 const log = createLogger("api-server");
@@ -38,6 +39,10 @@ function resolveApiPort(config: SettingsStore): number {
 		return DEFAULT_API_PORT;
 	}
 	return port;
+}
+
+function resolveListenHost(config: SettingsStore): string {
+	return resolveConfiguredHost(config?.api?.host);
 }
 
 function extractBearerToken(header: string | undefined): string | null {
@@ -79,6 +84,7 @@ export async function startApiServer(options: {
 }): Promise<ApiServerHandle> {
 	const { config, routes, onRequest, isAuthorized } = options;
 	const serverPort = resolveApiPort(config);
+	const serverHost = resolveListenHost(config);
 	const authRequired = config?.api?.authRequired === true;
 	const trackClients = new Set<WSContext>();
 
@@ -320,11 +326,12 @@ export async function startApiServer(options: {
 			server = serve(
 				{
 					fetch: app.fetch,
+					hostname: serverHost,
 					port: serverPort,
 					websocket: { server: wss },
 				},
 				(info) => {
-					log.debug(`listening on port ${info.port}`);
+					log.debug(`listening on ${serverHost}:${info.port}`);
 					resolve();
 				},
 			);
