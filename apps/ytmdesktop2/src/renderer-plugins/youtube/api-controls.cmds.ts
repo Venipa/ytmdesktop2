@@ -98,6 +98,36 @@ function isPlayingState(playerApi: PlayerApi): boolean {
 	return playerApi.getPlayerState() === 1;
 }
 
+type YtmPlayerBar = HTMLElement & {
+	queue?: { shuffle?: () => void };
+	onRepeatButtonClick?: () => void;
+	repeatMode?: string;
+};
+
+function queryPlayerBar(): YtmPlayerBar | null {
+	return document.querySelector("ytmusic-player-bar");
+}
+
+function isShuffleOn(bar: YtmPlayerBar | null, store: YtmStoreLike | null): boolean {
+	if (bar?.hasAttribute("shuffle-on")) return true;
+	return !!store?.getState()?.queue?.shuffleEnabled;
+}
+
+function isRepeatOn(bar: YtmPlayerBar | null, playerApi: PlayerApi): boolean {
+	const mode = String(bar?.getAttribute("repeat-mode") ?? bar?.repeatMode ?? "").toUpperCase();
+	if (mode && mode !== "NONE") return true;
+	return !!playerApi.getLoopVideo?.();
+}
+
+function applyRepeatEnabled(bar: YtmPlayerBar | null, playerApi: PlayerApi, on: boolean) {
+	if (typeof bar?.onRepeatButtonClick === "function") {
+		for (let i = 0; i < 3 && isRepeatOn(bar, playerApi) !== on; i++) bar.onRepeatButtonClick();
+		return;
+	}
+	playerApi.setLoop?.(on);
+	playerApi.setLoopVideo?.(on);
+}
+
 function playbackSnapshot(playerApi: PlayerApi, playing?: boolean) {
 	return {
 		isPlaying: playing ?? isPlayingState(playerApi),
@@ -141,15 +171,31 @@ export const trackControls = {
 		if (!state) return false;
 		return !!state.isPlaying;
 	},
-	repeat: (playerApi: PlayerApi) => {
-		const next = !playerApi.getLoopVideo?.();
-		playerApi.setLoopVideo?.(next);
-		return { loop: next, ...playbackSnapshot(playerApi) };
+	repeat: (playerApi: PlayerApi, loop?: boolean) => {
+		const bar = queryPlayerBar();
+		if (typeof loop === "boolean") {
+			applyRepeatEnabled(bar, playerApi, loop);
+		} else if (typeof bar?.onRepeatButtonClick === "function") {
+			bar.onRepeatButtonClick();
+		} else {
+			applyRepeatEnabled(bar, playerApi, !isRepeatOn(bar, playerApi));
+		}
+		const on = isRepeatOn(bar, playerApi);
+		return { loop: on, ...playbackSnapshot(playerApi) };
 	},
-	shuffle: (_playerApi: PlayerApi) => {
-		const btn = document.querySelector<HTMLElement>("ytmusic-player-bar #button-shape-shuffle button, ytmusic-player-bar [aria-label*='Shuffle' i]");
-		btn?.click();
-		return { ok: !!btn };
+	shuffle: (playerApi: PlayerApi) => {
+		const bar = queryPlayerBar();
+		const store = resolveYtmStore();
+		const wasOn = isShuffleOn(bar, store);
+		if (typeof bar?.queue?.shuffle === "function") {
+			bar.queue.shuffle();
+		} else if (store) {
+			store.dispatch({ type: "SET_SHUFFLE", payload: !wasOn });
+		} else {
+			playerApi.setShuffle?.(!wasOn);
+		}
+		const on = isShuffleOn(bar, resolveYtmStore());
+		return { shuffle: on, ...playbackSnapshot(playerApi) };
 	},
 	/** `time` is milliseconds. `type: "seek"` = absolute; otherwise relative (`seekBy`). */
 	seek: (playerApi: PlayerApi, data?: SeekPayload) => {
@@ -240,10 +286,38 @@ export const trackControls = {
 		return { ok: true as const, videoId: null, playlistId, index, storeHooked: !!store };
 	},
 	queueList: async () => {
-		const store = resolveYtmStore();
+		const store = await waitYtmStore();
 		const rawItems = store?.getState?.()?.queue?.items ?? [];
 		const items = rawItems.map((item, index) => summarizeQueueItem(item, index));
-		return { items, count: items.length, storeHooked: !!store };
+		if (!store) throw new Error("queueList failed - ytm store not ready");
+		return { items, count: items.length, storeHooked: true as const };
+	},
+	queuePlay: (playerApi: PlayerApi | null, data?: { index?: number; videoId?: string }) => {
+		const store = resolveYtmStore();
+		const rawItems = store?.getState?.()?.queue?.items ?? [];
+		let index =
+			typeof data?.index === "number" && Number.isFinite(data.index) ? Math.floor(data.index) : -1;
+		const wantId = data?.videoId?.trim();
+		if (wantId) {
+			const found = rawItems.findIndex((item, i) => queueItemHitsId(summarizeQueueItem(item, i), wantId));
+			if (found >= 0) index = found;
+		}
+		if (index < 0) throw new Error("queuePlay failed - index required");
+		const item = rawItems[index];
+		const endpoint = queueItemEndpoint(item);
+		if (endpoint) {
+			dispatchYtNavigate(endpoint);
+			return { ok: true as const, index };
+		}
+		store?.dispatch?.({ type: "SET_INDEX", payload: index });
+		const row = document.querySelectorAll("ytmusic-player-queue-item")[index] as HTMLElement | undefined;
+		const hit = row?.querySelector<HTMLElement>("a, button, [role='button']") ?? row;
+		if (hit) {
+			hit.click();
+			return { ok: true as const, index };
+		}
+		if (typeof playerApi?.playVideoAt === "function") playerApi.playVideoAt(index);
+		return { ok: true as const, index };
 	},
 	queueClear: async (playerApi: PlayerApi) => {
 		const store = resolveYtmStore();
@@ -263,12 +337,12 @@ export const trackControls = {
 async function queueAddVideo(videoId: string, index: number, store: YtmStoreLike | null): Promise<void> {
 	const liveStore = store ?? resolveYtmStore();
 	const queueContextParams = liveStore?.getState?.()?.queue?.queueContextParams;
-	const fetch = resolveYtmApp()?.networkManager?.fetch;
-	if (!liveStore || !queueContextParams || typeof fetch !== "function") {
+	const manager = resolveYtmApp()?.networkManager;
+	if (!liveStore || !queueContextParams || typeof manager?.fetch !== "function") {
 		throw new Error("queueAdd failed - play a track first (queue context missing)");
 	}
 
-	const result = await fetch("/music/get_queue", {
+	const result = await manager.fetch("/music/get_queue", {
 		queueContextParams,
 		queueInsertPosition: "INSERT_AT_END",
 		videoIds: [videoId],
@@ -335,24 +409,148 @@ function formatYtmAjaxError(err: unknown): string {
 	return "queueAdd request failed";
 }
 
-function summarizeQueueItem(item: unknown, index: number): { index: number; videoId?: string; title?: string } {
+export type QueueListItem = {
+	index: number;
+	videoId?: string;
+	/** Official audio (ATV) id when it differs from `videoId`. */
+	songId?: string;
+	title?: string;
+	artist?: string;
+	thumbnail?: string;
+	durationSec?: number;
+};
+
+function rendererVideoId(renderer: Record<string, any> | null | undefined): string | undefined {
+	const id = renderer?.videoId || renderer?.navigationEndpoint?.watchEndpoint?.videoId;
+	return typeof id === "string" && id ? id : undefined;
+}
+
+function rendererIsAtv(renderer: Record<string, any> | null | undefined): boolean {
+	const type =
+		renderer?.navigationEndpoint?.watchEndpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig
+			?.musicVideoType;
+	return type === "MUSIC_VIDEO_TYPE_ATV";
+}
+
+function queueRenderers(item: unknown): {
+	primary: Record<string, any> | null;
+	counterpart: Record<string, any> | null;
+} {
 	const root = item as Record<string, any> | null;
-	const renderer =
-		root?.playlistPanelVideoRenderer ??
-		root?.playlistPanelVideoWrapperRenderer?.counterpart?.[0]?.counterpartRenderer?.playlistPanelVideoRenderer ??
-		root;
-	const videoId =
-		(typeof renderer?.videoId === "string" && renderer.videoId) ||
-		renderer?.navigationEndpoint?.watchEndpoint?.videoId ||
-		undefined;
+	if (!root) return { primary: null, counterpart: null };
+	const wrapper = root.playlistPanelVideoWrapperRenderer;
+	if (wrapper) {
+		return {
+			primary: wrapper.primaryRenderer?.playlistPanelVideoRenderer ?? null,
+			counterpart: wrapper.counterpart?.[0]?.counterpartRenderer?.playlistPanelVideoRenderer ?? null,
+		};
+	}
+	const single =
+		root.playlistPanelVideoRenderer ??
+		(root.videoId || root.title || root.navigationEndpoint ? root : null);
+	return { primary: single, counterpart: null };
+}
+
+function queueItemRenderer(item: unknown): Record<string, any> | null {
+	const { primary, counterpart } = queueRenderers(item);
+	return primary ?? counterpart;
+}
+
+function queueItemHitsId(row: QueueListItem, id: string): boolean {
+	return row.videoId === id || row.songId === id;
+}
+
+function queueItemEndpoint(item: unknown): Record<string, unknown> | null {
+	const renderer = queueItemRenderer(item);
+	const endpoint = renderer?.navigationEndpoint;
+	if (endpoint && typeof endpoint === "object") return endpoint as Record<string, unknown>;
+	const videoId = rendererVideoId(renderer);
+	if (!videoId) return null;
+	return {
+		watchEndpoint: {
+			videoId: String(videoId),
+			watchEndpointMusicSupportedConfigs: {
+				watchEndpointMusicConfig: { musicVideoType: "MUSIC_VIDEO_TYPE_ATV" },
+			},
+		},
+	};
+}
+
+async function waitYtmStore(timeoutMs = 2500): Promise<YtmStoreLike | null> {
+	const started = Date.now();
+	let store = resolveYtmStore();
+	while (!store && Date.now() - started < timeoutMs) {
+		await new Promise((r) => setTimeout(r, 120));
+		store = resolveYtmStore();
+	}
+	return store;
+}
+
+function parseLengthSec(renderer: Record<string, any> | null): number | undefined {
+	const text =
+		(typeof renderer?.lengthText?.simpleText === "string" && renderer.lengthText.simpleText) ||
+		(typeof renderer?.lengthText?.runs?.[0]?.text === "string" && renderer.lengthText.runs[0].text) ||
+		"";
+	const parts = text
+		.trim()
+		.split(":")
+		.map((p: string) => Number(p));
+	if (!parts.length || parts.some((n: number) => !Number.isFinite(n))) return undefined;
+	let sec = 0;
+	if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+	else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
+	else sec = parts[0];
+	return sec > 0 ? sec : undefined;
+}
+
+function lastThumbUrl(node: unknown): string | undefined {
+	if (!node || typeof node !== "object") return undefined;
+	const rec = node as Record<string, unknown>;
+	const thumbs = rec.thumbnails;
+	if (Array.isArray(thumbs) && thumbs.length) {
+		const last = thumbs[thumbs.length - 1] as { url?: unknown } | undefined;
+		if (typeof last?.url === "string" && last.url.trim()) return last.url.trim();
+	}
+	for (const key of ["thumbnail", "thumbnailRenderer", "musicThumbnailRenderer", "croppedSquareThumbnailRenderer"]) {
+		const nested = lastThumbUrl(rec[key]);
+		if (nested) return nested;
+	}
+	return undefined;
+}
+
+export function summarizeQueueItem(item: unknown, index: number): QueueListItem {
+	const { primary, counterpart } = queueRenderers(item);
+	const renderer = primary ?? counterpart;
+	const videoId = rendererVideoId(primary) ?? rendererVideoId(counterpart);
+	const counterpartId = rendererVideoId(counterpart);
+	const songId = rendererIsAtv(counterpart) && counterpartId !== videoId ? counterpartId : undefined;
 	const title =
 		renderer?.title?.runs?.[0]?.text ||
 		renderer?.title?.simpleText ||
 		renderer?.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.text ||
 		undefined;
+	const artist =
+		renderer?.shortBylineText?.runs?.[0]?.text ||
+		renderer?.longBylineText?.runs?.[0]?.text ||
+		renderer?.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.text ||
+		undefined;
+	const thumbnail = lastThumbUrl(renderer);
+	const durationSec = parseLengthSec(renderer);
 	return {
 		index,
 		...(videoId ? { videoId: String(videoId) } : {}),
+		...(songId ? { songId } : {}),
 		...(title ? { title: String(title) } : {}),
+		...(artist ? { artist: String(artist) } : {}),
+		...(thumbnail ? { thumbnail: String(thumbnail) } : {}),
+		...(durationSec != null ? { durationSec } : {}),
 	};
+}
+
+/** Cheap identity for queue replace (playlist / automix swap). */
+export function queueListSignature(items: unknown[], context?: string): string {
+	const n = items.length;
+	const first = n ? (summarizeQueueItem(items[0], 0).videoId ?? "") : "";
+	const last = n ? (summarizeQueueItem(items[n - 1], n - 1).videoId ?? "") : "";
+	return `${n}:${first}:${last}:${context ?? ""}`;
 }

@@ -3,6 +3,7 @@ import {
 	RiArrowRightSLine,
 	RiChatQuoteLine,
 	RiCodeSSlashLine,
+	RiCommandLine,
 	RiComputerLine,
 	RiDashboardLine,
 	RiDiscordLine,
@@ -59,6 +60,7 @@ const tabs = {
 const playerSubs = [
 	{ to: "/player/general", label: "General", icon: RiMusic2Line },
 	{ to: "/player/lyrics", label: "Lyrics", icon: RiChatQuoteLine },
+	{ to: "/player/shortcuts", label: "Shortcuts", icon: RiCommandLine },
 ] as const;
 
 const apiCoreSubs = [
@@ -321,7 +323,7 @@ function SettingsLayout() {
 						<Outlet />
 					) : (
 						<ScrollArea className="h-full">
-							<div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-32">
+							<div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-12">
 								<Suspense key={pathname} fallback={<SpinnerPage />}>
 									<Outlet />
 								</Suspense>

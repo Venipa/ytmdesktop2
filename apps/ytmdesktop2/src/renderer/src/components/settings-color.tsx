@@ -1,6 +1,7 @@
 import { joinHexColor, splitHexColor } from "@shared/lyrics/overlay";
 import { type ReactNode, useId } from "react";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { SettingsDescription, settingsLabelClass, settingsRowVariants } from "@/components/settings-group";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { useSettingsState } from "@/hooks/use-settings";
@@ -14,12 +15,14 @@ export interface SettingsColorProps {
 	hint?: ReactNode;
 	className?: string;
 	disabled?: boolean;
+	/** Indent under the setting it depends on. */
+	nested?: boolean;
 	/** Show the opacity slider (stored as the alpha byte of the same key). */
 	withOpacity?: boolean;
 }
 
 /** Colour picker (+ optional opacity slider) persisted as one `#rrggbb[aa]` string. */
-export function SettingsColor({ configKey, defaultValue, label, hint, className, disabled, withOpacity = true }: SettingsColorProps) {
+export function SettingsColor({ configKey, defaultValue, label, hint, className, disabled, nested, withOpacity = true }: SettingsColorProps) {
 	const id = useId();
 	const [value, setValue, { isPending }] = useSettingsState<string>(configKey, defaultValue, { debounce: 200 });
 	const { hex, alpha } = splitHexColor(typeof value === "string" ? value : defaultValue);
@@ -27,8 +30,12 @@ export function SettingsColor({ configKey, defaultValue, label, hint, className,
 	const locked = disabled || isPending;
 
 	return (
-		<Field data-disabled={locked || undefined} className={cn(className)}>
-			{label ? <FieldLabel htmlFor={id}>{label}</FieldLabel> : null}
+		<Field data-disabled={locked || undefined} className={cn("gap-2", settingsRowVariants({ nested, disabled }), className)}>
+			{label ? (
+				<FieldLabel htmlFor={id} className={settingsLabelClass}>
+					{label}
+				</FieldLabel>
+			) : null}
 			<div className="flex items-center gap-3">
 				<Input
 					id={id}
@@ -57,7 +64,7 @@ export function SettingsColor({ configKey, defaultValue, label, hint, className,
 					</>
 				) : null}
 			</div>
-			{hint ? <FieldDescription>{hint}</FieldDescription> : null}
+			{hint ? <SettingsDescription>{hint}</SettingsDescription> : null}
 		</Field>
 	);
 }

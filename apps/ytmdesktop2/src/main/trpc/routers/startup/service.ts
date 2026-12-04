@@ -2,7 +2,7 @@ import { platform } from "@electron-toolkit/utils";
 import { AfterInit, BaseProvider, BeforeStart } from "@main/core/baseProvider";
 import { isDevelopment, isProduction } from "@main/infra/devUtils";
 import SettingsProvider from "@main/trpc/routers/settings/service";
-import { App, powerSaveBlocker } from "electron";
+import { App } from "electron";
 import { basename } from "path";
 
 const GTK_VERSION = /^[2-4]+$/.test(process.env.GTK_VERSION ?? "") ? process.env.GTK_VERSION : "3";
@@ -20,9 +20,8 @@ export default class StartupProvider extends BaseProvider implements AfterInit, 
 	constructor(private app: App) {
 		super("startup");
 		if (platform.isWindows) {
-			app.commandLine.appendSwitch("enable-gpu-rasterization"); // performance feature flags
-			app.commandLine.appendSwitch("enable-zero-copy");
-			app.commandLine.appendSwitch("force_high_performance_gpu"); // fixes choppy/lowfps video and transitions, defaults to primary gpu if no more powerful gpu is found
+			app.commandLine.appendSwitch("enable-gpu-rasterization"); // may fix large playlist / ui only hang issue
+      app.commandLine.appendSwitch("ignore-gpu-blocklist"); // allow GPU rasterization on all devices + hardware acceleration
 		}
 		// Keep renderers (esp. YouTube WebContentsView) off Chromium background/EcoQoS throttling
 		app.commandLine.appendSwitch("disable-renderer-backgrounding");
@@ -34,8 +33,6 @@ export default class StartupProvider extends BaseProvider implements AfterInit, 
 		app.commandLine.appendSwitch("high-dpi-support", "1");
 		if (platform.isLinux && GTK_VERSION) this.app.commandLine.appendSwitch("gtk-version", GTK_VERSION);
 		if (platform.isLinux) this.app.commandLine.appendSwitch("ozone-platform-hint", "auto");
-		// better gpu performance - for faster blur effect
-		this.app.commandLine.appendSwitch("disable-gpu-sandbox");
 		this.app.commandLine.appendSwitch(
 			"enable-features",
 			[
@@ -43,8 +40,7 @@ export default class StartupProvider extends BaseProvider implements AfterInit, 
 				"FluentOverlayScrollbar",
 				"CanvasOopRasterization",
 				"SharedArrayBuffer",
-				platform.isLinux && ["UseOzonePlatform", "WaylandWindowDecorations"],
-				platform.isWindows && ["CanvasOopRasterization", "EnableDrDc"],
+				platform.isLinux && ["UseOzonePlatform", "WaylandWindowDecorations", "GlobalShortcutsPortal"],
 			]
 				.flat()
 				.filter(Boolean)
@@ -62,9 +58,6 @@ export default class StartupProvider extends BaseProvider implements AfterInit, 
 	}
 	async BeforeStart() {
 		if (this.settingsInstance.instance.app.disableHardwareAccel) this.app.disableHardwareAcceleration();
-		if (!platform.isMacOS) {
-			powerSaveBlocker.start("prevent-app-suspension"); // app suspension on mac prevents sleep
-		}
 	}
 	private get startArgs() {
 		return ["--processStart", `"${basename(process.execPath)}"`, "--startup"];

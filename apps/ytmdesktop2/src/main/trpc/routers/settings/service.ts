@@ -67,6 +67,8 @@ const defaultSettings = {
 	},
 	player: {
 		skipDisliked: false,
+		/** Prefetch the next YTM queue batch before the loaded list ends. */
+		queueContinue: true,
 		/** `ask` = confirm dialog; `play` = open watch immediately */
 		deepLinkOpen: "ask" as "ask" | "play",
 		/** Rewrite YTM “Copy link” clipboard URLs to `ytmd://` */
@@ -96,6 +98,10 @@ const defaultSettings = {
 	lastfm: {
 		enabled: false,
 	} as LastFMSettings,
+	shortcuts: {
+		enabled: true,
+		binds: {} as Record<string, string | null>,
+	},
 };
 
 export type SettingsStore = typeof defaultSettings & {

@@ -2,7 +2,7 @@ import { AfterInit, BaseProvider } from "@main/core/baseProvider";
 import { defaultUrl } from "@main/infra/devUtils";
 import { emitAppToast, friendlyQueueAddError } from "@main/lib/appToast";
 import { YtmClient } from "@main/ytm/ytm-client";
-import { type YtmdParsed, YtmdLink } from "@shared/protocol/ytmdProtocol";
+import { YtmdLink, type YtmdParsed } from "@shared/protocol/ytmdProtocol";
 import { App } from "electron";
 
 export default class NavigationProvider extends BaseProvider implements AfterInit {
@@ -118,8 +118,10 @@ export default class NavigationProvider extends BaseProvider implements AfterIni
 			await this.openWatch(link.videoId, link.playlistId);
 		} else if (link.type === "playlist") {
 			await this.openPlaylist(link.playlistId, link.play);
-		} else {
+		} else if (link.type === "channel") {
 			await this.openChannel({ channelId: link.channelId, handle: link.handle });
+		} else {
+			throw new Error("unsupported or invalid url");
 		}
 		return { ok: true as const, link };
 	}
@@ -181,14 +183,27 @@ export default class NavigationProvider extends BaseProvider implements AfterIni
 	}
 
 	/** Current YTM queue snapshot (ids/titles when store hooked). */
-	async queueList(): Promise<{ items: { index: number; videoId?: string; title?: string }[]; count: number; storeHooked?: boolean }> {
+	async queueList(): Promise<{
+		items: { index: number; videoId?: string; songId?: string; title?: string; artist?: string; thumbnail?: string; durationSec?: number }[];
+		count: number;
+		storeHooked?: boolean;
+	}> {
 		this.requireYoutubeView("queueList");
 		await this.requireYtmReady("queueList");
-		return await YtmClient.cmdTimed<{ items: { index: number; videoId?: string; title?: string }[]; count: number; storeHooked?: boolean }>(
+		return await YtmClient.cmdTimed(
 			"api",
 			"queue_list",
 			10_000,
 		);
+	}
+
+	async queuePlay(index: number, videoId?: string): Promise<{ ok: true; index: number }> {
+		this.requireYoutubeView("queuePlay");
+		await this.requireYtmReady("queuePlay");
+		return await YtmClient.cmdTimed("api", "queue_play", 10_000, {
+			index,
+			...(videoId ? { videoId } : {}),
+		});
 	}
 
 	/** Clear upcoming queue (store CLEAR, else playerApi.clearQueue). */

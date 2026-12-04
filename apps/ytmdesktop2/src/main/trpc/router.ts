@@ -10,6 +10,7 @@ import { lastfmRouter } from "@main/trpc/routers/lastfm";
 import { lyricsRouter } from "@main/trpc/routers/lyrics";
 import { navigationRouter } from "@main/trpc/routers/navigation";
 import { settingsRouter } from "@main/trpc/routers/settings";
+import { shortcutRouter } from "@main/trpc/routers/shortcut";
 import { themesRouter } from "@main/trpc/routers/themes";
 import { trackRouter } from "@main/trpc/routers/track";
 import { trayRouter } from "@main/trpc/routers/tray";
@@ -39,6 +40,7 @@ export const appRouter = router({
 	chromecast: chromecastRouter,
 	window: windowRouter,
 	discord: discordRouter,
+	shortcut: shortcutRouter,
 });
 
 export type AppRouter = typeof appRouter;

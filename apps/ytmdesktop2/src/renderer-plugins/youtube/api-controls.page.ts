@@ -21,7 +21,7 @@ export const apiControlsPage = definePageCmds({
 		next: () => trackControls.next(requirePlayer()),
 		prev: () => trackControls.prev(requirePlayer()),
 		isPlaying: () => trackControls.isPlaying(requirePlayer()),
-		repeat: () => trackControls.repeat(requirePlayer()),
+		repeat: (loop) => trackControls.repeat(requirePlayer(), loop as boolean | undefined),
 		shuffle: () => trackControls.shuffle(requirePlayer()),
 		forward: (data) => trackControls.forward(requirePlayer(), data as Parameters<typeof trackControls.forward>[1]),
 		backward: (data) =>
@@ -37,6 +37,8 @@ export const apiControlsPage = definePageCmds({
 		navigate: (data) => trackControls.navigate(data as Parameters<typeof trackControls.navigate>[0]),
 		queueAdd: (data) => trackControls.queueAdd(data as Parameters<typeof trackControls.queueAdd>[0]),
 		queueList: () => trackControls.queueList(),
+		queuePlay: (data) =>
+			trackControls.queuePlay(getPagePlayerApi(), data as Parameters<typeof trackControls.queuePlay>[1]),
 		queueClear: () => trackControls.queueClear(requirePlayer()),
 		videoId: () => {
 			const data = requirePlayer().getVideoData?.() as { video_id?: string } | undefined;
