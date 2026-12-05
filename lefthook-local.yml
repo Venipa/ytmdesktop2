@@ -1,0 +1,15 @@
+# Local-only override (not committed): this machine's `npx` mis-resolves pnpm's
+# node_modules layout, so the shared hook's `npx @biomejs/biome` fails. Same
+# command, run through the local binary instead.
+pre-commit:
+  commands:
+    format:
+      glob:
+        - apps/ytmdesktop2/src/**/*.{js,jsx,ts,tsx,json,yaml,yml,html,vue}
+        - apps/ytmdesktop2/vite.config.ts
+        - apps/ytmdesktop2/electron.vite.config.ts
+        - apps/ytmdesktop2/tsconfig.*.json
+        - apps/ytmdesktop2/tsconfig.json
+        - "!apps/ytmdesktop2/src/**/*.generated.d.ts"
+      run: node node_modules/@biomejs/biome/bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true --colors=off {staged_files}
+      stage_fixed: true
