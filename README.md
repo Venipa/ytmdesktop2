@@ -1,10 +1,13 @@
 > [!NOTE]
-> <b>We hit 1000 Stars, thanks for your continued support ♥️</b>
+> <b>You may have noticed a v2 notice on the website,
+> that's correct, "Maple" is our ytmusic focused lightweight desktop app</b>
 >
-> I've never imagined that a personal project for my one use would become that large :)
+> Features from ytmdesktop2 will gradually be ported to Maple.
+> 
+> <a href="https://github.com/Venipa/maple" target="_blank"><img src="https://maple.youtube-music.app/og.png" width="640px" /></a>
 >
-> <b>Additionally v1.0 has been released</b>, completed rewritten services and updated UI.
-> stay tuned for new planned features ♥️
+> <b>ytmdesktop2 will still be maintained,
+> stay tuned for new planned features ♥️</b>
 
 <h2 align="center">
     Youtube Music for Desktop (ytmdesktop2)
