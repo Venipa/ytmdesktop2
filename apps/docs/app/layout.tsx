@@ -1,4 +1,5 @@
 import { Provider } from "@/components/provider";
+import { Banner } from "fumadocs-ui/components/banner";
 import { assetPath } from "@/lib/paths";
 import { appDescription, appName, appTagline, siteUrl } from "@/lib/shared";
 import type { Metadata, Viewport } from "next";
@@ -69,7 +70,22 @@ export default function Layout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex flex-col min-h-screen">
-        <Provider>{children}</Provider>
+        <Provider>
+          <Banner id="maple-v2" className="gap-2 border-b border-fd-border px-10">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#e2483f]" />
+            <span>
+              <span className="text-fd-muted-foreground max-sm:hidden">v2 is here: </span>
+              Maple, a standalone music player without the bloat.{" "}
+              <a
+                href="https://maple.youtube-music.app/?utm_source=ytmdesktop2&utm_medium=banner&utm_campaign=maple-v2"
+                className="underline underline-offset-4 hover:text-fd-primary"
+              >
+                maple.youtube-music.app
+              </a>
+            </span>
+          </Banner>
+          {children}
+        </Provider>
       </body>
     </html>
   );

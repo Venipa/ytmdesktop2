@@ -61,7 +61,7 @@ export function HomeNav({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 h-16 px-3 pt-3">
+    <header className="sticky top-[var(--fd-banner-height,0px)] z-40 h-16 px-3 pt-3">
       <nav
         aria-label="Main"
         className={cn(
