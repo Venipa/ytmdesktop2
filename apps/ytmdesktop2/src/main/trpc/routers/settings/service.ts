@@ -19,6 +19,7 @@ const defaultSettings = {
 	api: {
 		enabled: isDevelopment ? true : false,
 		port: 13091,
+		host: "127.0.0.1",
 		authRequired: false,
 	},
 	app: {
