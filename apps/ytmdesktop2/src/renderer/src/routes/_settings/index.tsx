@@ -48,6 +48,12 @@ function GenericSettingsPage() {
 				<SettingsCheckbox configKey="app.disableHardwareAccel" description="Requires an app restart to apply.">
 					Disable hardware acceleration
 				</SettingsCheckbox>
+				<SettingsCheckbox
+					configKey="app.cpuTamer"
+					description="Throttles page timers to save CPU. Turn off if the app gets slow with very long playlists. Requires an app restart."
+				>
+					Limit background CPU usage
+				</SettingsCheckbox>
 			</SettingsGroup>
 
 			<SettingsGroup title="Updates & privacy">
