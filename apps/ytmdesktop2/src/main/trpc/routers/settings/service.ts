@@ -89,6 +89,7 @@ const defaultSettings = {
 		customFile: null,
 		watching: false,
 		thumbnailBackground: true,
+		thumbnailBlur: null,
 		blur: true,
 		accentEnabled: false,
 		accent: "cover",

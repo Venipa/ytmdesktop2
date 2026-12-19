@@ -5,6 +5,8 @@ export interface ThemesConfig {
 	customFile: string | null;
 	watching: boolean;
 	thumbnailBackground?: boolean;
+	/** Blur of the thumbnail background in px; null follows `blur`. */
+	thumbnailBlur?: number | null;
 	/** Glass / backdrop blur chrome (player page, bar, dialogs, thumbnail soften). */
 	blur?: boolean;
 	accentEnabled?: boolean;

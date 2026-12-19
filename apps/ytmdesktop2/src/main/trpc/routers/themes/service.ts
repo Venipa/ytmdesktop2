@@ -209,10 +209,10 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
 				() => void this.onThemesSettingChange(),
 			);
-			this.settingsInstance.onSettingChange(["themes.accent", "themes.pageOpacity", "themes.barOpacity", "themes.menuOpacity"], () => {
+			this.settingsInstance.onSettingChange(["themes.accent", "themes.pageOpacity", "themes.barOpacity", "themes.menuOpacity", "themes.thumbnailBlur"], () => {
 				this.applyChain = this.applyChain
 					.then(() => this.insertLiveStyles())
-					.catch((error) => this.logger.error("Failed to apply accent color or opacity", error));
+					.catch((error) => this.logger.error("Failed to apply accent color, opacity or blur", error));
 			});
 		}
 		await this.onThemesSettingChange();

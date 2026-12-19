@@ -3,6 +3,11 @@
 // The Default theme loads after this layer and reads the opacity, so the glass stays visible.
 :root {
   --ytmd-surface-opacity: 0.78;
+
+  // Read by thumbnail-bg.scss; the blur slider overrides the first one.
+  --ytmd-thumbnail-blur: 16px;
+  --ytmd-thumbnail-saturate: 1.2;
+  --ytmd-thumbnail-brightness: 1.15;
 }
 
 ytmusic-player-page.ytmusic-app {
@@ -19,12 +24,4 @@ tp-yt-paper-dialog,
 tp-yt-paper-listbox.ytmusic-menu-popup-renderer {
   background-color: rgba(#000, 0.78) !important;
   backdrop-filter: blur(10px);
-}
-
-// Soften thumbnail background when that chrome layer is on
-ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:before {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  opacity: 1;
-  filter: saturate(120%) brightness(1.15) opacity(0.33) blur(16px);
 }

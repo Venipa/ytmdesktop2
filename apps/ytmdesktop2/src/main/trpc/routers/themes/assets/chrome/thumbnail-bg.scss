@@ -1,22 +1,36 @@
-// Thumbnail background (blur lives in chrome/blur.scss via themes.blur)
+// Thumbnail background: two stacked layers that crossfade when the song changes.
+// track-theme.renderer.ts sets --ytmd-cover and --ytmd-cover-shown on each layer.
 
-ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:before {
-  content: "";
-  background-image: var(--ytmd-thumbnail-url);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-color: var(--ytmd-thumbnail-accent);
-  opacity: 0.33;
-  mix-blend-mode: exclusion;
-  border-radius: 8px;
-  overflow: hidden;
-  transform: translate3d(0, 0, 1px) scale(1.1);
-  position: absolute;
-  top: -12px;
-  left: calc(var(--ytmusic-guide-width) * -1);
-  right: calc(var(--ytmusic-guide-width) * -1);
-  bottom: -20px;
-  z-index: -1;
+ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page {
+  &:before,
+  &:after {
+    // Blur reaches past the edges, so a stronger one needs a larger layer.
+    --ytmd-cover-bleed: calc(max(0px, var(--ytmd-thumbnail-blur, 0px) - 16px) * 2);
+
+    content: "";
+    background-image: var(--ytmd-cover, none);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: saturate(var(--ytmd-thumbnail-saturate, 1)) brightness(var(--ytmd-thumbnail-brightness, 1)) opacity(0.33)
+      blur(var(--ytmd-thumbnail-blur, 0px));
+    mix-blend-mode: exclusion;
+    border-radius: 8px;
+    overflow: hidden;
+    transform: translate3d(0, 0, 1px) scale(1.1);
+    position: absolute;
+    top: calc(-12px - var(--ytmd-cover-bleed));
+    left: calc(var(--ytmusic-guide-width) * -1 - var(--ytmd-cover-bleed));
+    right: calc(var(--ytmusic-guide-width) * -1 - var(--ytmd-cover-bleed));
+    bottom: calc(-20px - var(--ytmd-cover-bleed));
+    z-index: -1;
+    opacity: var(--ytmd-cover-shown, 0);
+    // Opacity only, so nothing is repainted. 18 steps need a third of the GPU time of a smooth fade on a 144 Hz screen.
+    // Same duration as COVER_FADE_MS.
+    transition: opacity 600ms steps(18);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 }
-

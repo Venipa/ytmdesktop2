@@ -1,6 +1,6 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { RiAddLine, RiAlbumLine, RiDropLine, RiPaletteLine, RiResetLeftLine } from "@remixicon/react";
+import { RiAddLine, RiAlbumLine, RiDropLine, RiImageLine, RiPaletteLine, RiResetLeftLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
@@ -24,6 +24,8 @@ export const Route = createFileRoute("/_settings/appearance/themes")({
 function ThemesSettingsPage() {
 	const [enabled, , { isPending: enabledPending }] = useSettingsState("themes.enabled", false);
 	const [accentEnabled] = useSettingsState("themes.accentEnabled", false);
+	const [thumbnailEnabled] = useSettingsState("themes.thumbnailBackground", true);
+	const [blurEnabled] = useSettingsState("themes.blur", false);
 	const [selected, , { isPending: selectedPending }] = useSettingsState("themes.selected", "default");
 	const [customFile, , { isPending: pathPending }] = useSettingsState("themes.customFile", "");
 	const { data: themes } = trpc.themes.list.useQuery();
@@ -126,10 +128,32 @@ function ThemesSettingsPage() {
 						Tint settings window
 					</SettingsCheckbox>
 				</SettingsFeature>
+				<SettingsFeature
+					control={
+						<SettingsCheckbox
+							configKey="themes.thumbnailBackground"
+							icon={<SettingsFeatureIcon icon={RiImageLine} active={thumbnailEnabled} />}
+							description="Shows the cover behind the player page."
+						>
+							Thumbnail background
+						</SettingsCheckbox>
+					}
+				>
+					<SliderRow
+						configKey="themes.thumbnailBlur"
+						label="Blur"
+						unit="px"
+						min={0}
+						max={60}
+						step={2}
+						autoValue={blurEnabled ? 16 : 0}
+						nested
+						disabled={!thumbnailEnabled}
+					/>
+				</SettingsFeature>
 				</>
 			}
 		>
-			<SettingsCheckbox configKey="themes.thumbnailBackground">Enable thumbnail background</SettingsCheckbox>
 			<SettingsCheckbox configKey="themes.blur" description="Glass blur on player, bar, and dialogs. Turn off for better performance.">
 				Enable blur
 			</SettingsCheckbox>
@@ -138,7 +162,7 @@ function ThemesSettingsPage() {
 			</SettingsCheckbox>
 			<SettingsAdvanced watch={OPACITY_WATCH}>
 				{OPACITY_ROWS.map((row) => (
-					<OpacityRow key={row.configKey} {...row} />
+					<SliderRow key={row.configKey} {...row} unit="%" min={30} max={100} step={5} autoValue={100} />
 				))}
 			</SettingsAdvanced>
 		</SettingsGroup>
@@ -152,32 +176,45 @@ const OPACITY_ROWS = [
 ];
 const OPACITY_WATCH = OPACITY_ROWS.map((row) => [row.configKey, null] as const);
 
-/** "Auto" (null) keeps the opacity the theme and blur give the surface. */
-function OpacityRow({ configKey, label }: { configKey: string; label: string }) {
-	const [opacity, setOpacity, { isPending }] = useSettingsState<number | null>(configKey, null, { debounce: 50 });
+interface SliderRowProps {
+	configKey: string;
+	label: string;
+	unit: string;
+	min: number;
+	max: number;
+	step: number;
+	/** Where the thumb sits while the setting is on "Auto". */
+	autoValue: number;
+	nested?: boolean;
+	disabled?: boolean;
+}
+
+/** "Auto" (null) keeps the value the theme and blur give. */
+function SliderRow({ configKey, label, unit, min, max, step, autoValue, nested, disabled }: SliderRowProps) {
+	const [value, setValue, { isPending }] = useSettingsState<number | null>(configKey, null, { debounce: 50 });
 
 	return (
-		<SettingsRow label={label} disabled={isPending}>
+		<SettingsRow label={label} nested={nested} disabled={disabled || isPending}>
 			<div className="flex items-center gap-3">
 				<Slider
 					aria-label={label}
 					className="data-horizontal:w-36"
-					min={30}
-					max={100}
-					step={5}
-					disabled={isPending}
-					value={[opacity ?? 100]}
-					onValueChange={(value) => setOpacity(Array.isArray(value) ? value[0] : value)}
+					min={min}
+					max={max}
+					step={step}
+					disabled={disabled || isPending}
+					value={[value ?? autoValue]}
+					onValueChange={(next) => setValue(Array.isArray(next) ? next[0] : next)}
 				/>
-				<span className="w-9 text-right text-xs/4 tabular-nums text-muted-foreground">{opacity === null ? "Auto" : `${opacity}%`}</span>
+				<span className="w-9 text-right text-xs/4 tabular-nums text-muted-foreground">{value === null ? "Auto" : `${value}${unit}`}</span>
 				<Button
 					type="button"
 					size="icon-sm"
 					variant="ghost"
 					aria-label={`Reset ${label.toLowerCase()}`}
 					title="Back to Auto"
-					disabled={opacity === null}
-					onClick={() => setOpacity(null)}
+					disabled={disabled || value === null}
+					onClick={() => setValue(null)}
 				>
 					<RiResetLeftLine />
 				</Button>
