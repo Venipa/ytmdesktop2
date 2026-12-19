@@ -1,5 +1,5 @@
 import type { PlayerApi } from "ytm-client-api";
-import { readActiveVideoId, readLikeStatus, type YtmLikeStatus } from "./ytm-like-status";
+import { readActiveVideoId, readLikeStatus } from "./ytm-like-status";
 import {
 	dispatchQueueAddItems,
 	readQueueItems,
@@ -95,7 +95,7 @@ type YtmPlayerBar = HTMLElement & {
 	repeatMode?: string;
 };
 
-function queryPlayerBar(): YtmPlayerBar | null {
+export function queryPlayerBar(): YtmPlayerBar | null {
 	return document.querySelector("ytmusic-player-bar");
 }
 
@@ -104,7 +104,7 @@ function isShuffleOn(bar: YtmPlayerBar | null, store: YtmStoreLike | null): bool
 	return !!store?.getState()?.queue?.shuffleEnabled;
 }
 
-function isRepeatOn(bar: YtmPlayerBar | null, playerApi: PlayerApi): boolean {
+export function isRepeatOn(bar: YtmPlayerBar | null, playerApi: PlayerApi): boolean {
 	const mode = String(bar?.getAttribute("repeat-mode") ?? bar?.repeatMode ?? "").toUpperCase();
 	if (mode && mode !== "NONE") return true;
 	return !!playerApi.getLoopVideo?.();
@@ -126,13 +126,14 @@ function playbackSnapshot(playerApi: PlayerApi, playing?: boolean) {
 	};
 }
 
-async function waitLike(videoId: string | null, pred: (s: YtmLikeStatus) => boolean, fallback: boolean): Promise<boolean> {
+/** Waits for the click to land and returns what YouTube Music really shows. */
+async function waitLike(videoId: string | null, key: "liked" | "disliked", wanted: boolean): Promise<boolean> {
 	for (let i = 0; i < 12; i++) {
 		await new Promise((r) => setTimeout(r, 40));
 		const status = readLikeStatus(videoId);
-		if (status.settled && pred(status)) return fallback;
+		if (status.settled && status[key] === wanted) return wanted;
 	}
-	return fallback;
+	return readLikeStatus(videoId)[key];
 }
 
 export const trackControls = {
@@ -205,7 +206,7 @@ export const trackControls = {
 		if (!btn) return current.liked;
 		if (current.liked === liked) return liked;
 		btn.click();
-		return waitLike(videoId, (s) => s.liked === liked, liked);
+		return waitLike(videoId, "liked", liked);
 	},
 	dislike: async (disliked: boolean) => {
 		const videoId = readActiveVideoId();
@@ -214,7 +215,7 @@ export const trackControls = {
 		if (!btn) return current.disliked;
 		if (current.disliked === disliked) return disliked;
 		btn.click();
-		return waitLike(videoId, (s) => s.disliked === disliked, disliked);
+		return waitLike(videoId, "disliked", disliked);
 	},
 	volume: (playerApi: PlayerApi, data?: { volume?: number }) => {
 		if (typeof data?.volume === "number" && Number.isFinite(data.volume)) {

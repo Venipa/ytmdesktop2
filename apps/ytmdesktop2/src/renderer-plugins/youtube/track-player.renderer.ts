@@ -1,7 +1,9 @@
 import { artistsFromBylineRuns, bylineRunsForVideo, rendererVideoId, type YtmBylineRun } from "@shared/ytm/byline";
 import type { PlayerApi } from "ytm-client-api";
+import { isRepeatOn, queryPlayerBar } from "./api-controls.cmds";
 import { getPagePlayerApi } from "./world0/context";
 import type { RendererPluginRegistration } from "./world0/types";
+import { readCounterpartVideoId } from "./ytm-counterpart";
 
 type PlayerEventTarget = {
 	addEventListener?: (event: string, handler: (...args: never[]) => void) => void;
@@ -31,61 +33,6 @@ function pickThumbs(raw: unknown): Thumb[] {
 		out.push({ url, width: Number(item.width || 0), height: Number(item.height || 0) });
 	}
 	return out;
-}
-
-function counterpartFromWrapper(wrapper: unknown, activeVideoId: string): string | null {
-	if (!wrapper || typeof wrapper !== "object") return null;
-	const wrapped = (wrapper as { playlistPanelVideoWrapperRenderer?: unknown }).playlistPanelVideoWrapperRenderer ?? wrapper;
-	if (!wrapped || typeof wrapped !== "object") return null;
-	const w = wrapped as {
-		primaryRenderer?: { playlistPanelVideoRenderer?: unknown };
-		counterpart?: Array<{ counterpartRenderer?: { playlistPanelVideoRenderer?: unknown } }>;
-	};
-	const primary = w.primaryRenderer?.playlistPanelVideoRenderer;
-	const counterpart = w.counterpart?.[0]?.counterpartRenderer?.playlistPanelVideoRenderer;
-	const primaryId = rendererVideoId(primary);
-	const counterpartId = rendererVideoId(counterpart);
-	if (!primaryId || !counterpartId) return null;
-	if (primaryId === activeVideoId) return counterpartId;
-	if (counterpartId === activeVideoId) return primaryId;
-	return null;
-}
-
-function readCounterpartVideoId(activeVideoId: string): string | null {
-	try {
-		const bar = document.querySelector("ytmusic-app-layout>ytmusic-player-bar") as {
-			currentItem?: Record<string, unknown>;
-		} | null;
-		const currentItem = bar?.currentItem;
-		if (currentItem) {
-			const fromWrapper = counterpartFromWrapper(currentItem, activeVideoId);
-			if (fromWrapper) return fromWrapper;
-			const nested = currentItem.playlistPanelVideoWrapperRenderer;
-			if (nested) {
-				const fromNested = counterpartFromWrapper(nested, activeVideoId);
-				if (fromNested) return fromNested;
-			}
-			const flatCounterpart =
-				(currentItem.counterpart as Array<{ counterpartRenderer?: { playlistPanelVideoRenderer?: unknown } }> | undefined)?.[0]
-					?.counterpartRenderer?.playlistPanelVideoRenderer ??
-				(currentItem.counterpart as unknown[] | undefined)?.[0];
-			const flatId = rendererVideoId(flatCounterpart);
-			if (flatId && flatId !== activeVideoId) return flatId;
-		}
-		const nodes = document.querySelectorAll(
-			"ytmusic-player-queue-item, ytmusic-playlist-panel-video-wrapper-renderer, ytmusic-player-queue ytmusic-player-queue-item",
-		);
-		for (const node of Array.from(nodes)) {
-			const el = node as { data?: unknown; __data?: { data?: unknown } };
-			const data = el.data ?? el.__data?.data;
-			if (!data) continue;
-			const found = counterpartFromWrapper(data, activeVideoId);
-			if (found) return found;
-		}
-	} catch {
-		/* ignore */
-	}
-	return null;
 }
 
 type BylineRun = YtmBylineRun & {
@@ -349,7 +296,7 @@ const trackPlayerRenderer: RendererPluginRegistration = {
 
 		const readLoop = (player: PlayerApi) => {
 			try {
-				return !!player.getLoopVideo?.();
+				return isRepeatOn(queryPlayerBar(), player);
 			} catch {
 				return false;
 			}
