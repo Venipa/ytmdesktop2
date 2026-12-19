@@ -5,7 +5,7 @@ import { serverMain } from "@main/ipc/serverEvents";
 import { runLifecycle } from "@main/lifecycle";
 import { BrowserWindowViews } from "@main/windows/mappedWindow";
 import { logger } from "@shared/utils/console";
-import { app } from "electron";
+import { app, powerMonitor } from "electron";
 import { autoUpdater } from "electron-updater";
 import { isAppQuitting, markAppQuitting, shouldCancelWindowClose } from "./quitPolicy";
 import { setTrayState } from "./trayState";
@@ -100,6 +100,9 @@ export function attachQuitHandler(mainWindow: BrowserWindowViews<any, any>, serv
 		ev.preventDefault();
 		void requestQuit(true);
 	});
+
+	// macOS/Linux, before `before-quit`: without it the OS takes our preventDefault() as a refusal and stops the shutdown
+	powerMonitor.on("shutdown", () => void requestQuit(true));
 
 	app.on("window-all-closed", () => {
 		if (!platform.isMacOS || isAppQuitting()) {
