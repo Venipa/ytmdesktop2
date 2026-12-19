@@ -1186,7 +1186,8 @@ export class TrackService {
 			this.logger.error("youtubeView not found");
 			return;
 		}
-		this.onTrackChange((track) => void this.pushTrackStyle(track));
+		// immediate: the page can report its first song before this runs.
+		this.onTrackChange((track) => void this.pushTrackStyle(track), { immediate: true });
 	}
 
 	private async pushTrackStyle(track: TrackData) {
