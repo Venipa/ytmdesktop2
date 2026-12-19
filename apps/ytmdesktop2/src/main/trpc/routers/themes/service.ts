@@ -1,4 +1,5 @@
 import { AfterInit, BaseProvider } from "@main/core/baseProvider";
+import { defaultUrl } from "@main/infra/devUtils";
 import { emitAppToast } from "@main/lib/appToast";
 import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
@@ -93,9 +94,16 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		return run;
 	}
 
-	private async insertLayers(): Promise<void> {
+	/** The view also shows Google's consent and login pages; those keep their own look. */
+	private get musicPage(): Electron.WebContents | null {
 		const webContents = this.windowContext?.views?.youtubeView?.webContents;
-		if (!webContents || webContents.isDestroyed()) return;
+		if (!webContents || webContents.isDestroyed()) return null;
+		return webContents.getURL().startsWith(defaultUrl) ? webContents : null;
+	}
+
+	private async insertLayers(): Promise<void> {
+		const webContents = this.musicPage;
+		if (!webContents) return;
 
 		const config = this.getConfig();
 		const source = resolveActiveSource(config);
@@ -135,8 +143,8 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 
 	/** Swaps only the accent colour and surface opacity, so dragging those controls doesn't rebuild the whole theme. */
 	private async insertLiveStyles(): Promise<void> {
-		const webContents = this.windowContext?.views?.youtubeView?.webContents;
-		if (!webContents || webContents.isDestroyed()) return;
+		const webContents = this.musicPage;
+		if (!webContents) return;
 
 		const config = this.getConfig();
 		const css = (config.accentEnabled ? accentVariables(config.accent) : "") + surfaceRules(config);
