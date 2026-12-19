@@ -221,6 +221,8 @@ export class WindowManager {
 		view.webContents.on("did-navigate", (ev, location) => {
 			lastLocation = location;
 		});
+		// YouTube asks to stay while music plays. Electron shows no dialog and just cancels the reload, after our plugins stopped.
+		view.webContents.on("will-prevent-unload", (ev) => ev.preventDefault());
 		// Prevent navigation if google is processing login
 		view.webContents.on("will-navigate", (ev, location) => {
 			if (this.isGoogleLoginProcessing) {
