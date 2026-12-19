@@ -1,5 +1,5 @@
 import type { PlayerApi } from "ytm-client-api";
-import { readActiveVideoId, readLikeStatus } from "./ytm-like-status";
+import { readActiveVideoId, readLikeEndpoint, readLikeStatus } from "./ytm-like-status";
 import {
 	dispatchQueueAddItems,
 	readQueueItems,
@@ -145,6 +145,27 @@ async function waitLike(videoId: string | null, key: "liked" | "disliked", wante
 	return readLikeStatus(videoId)[key];
 }
 
+const LIKE_BUTTONS = {
+	liked: "ytmusic-player-bar #button-shape-like.like button",
+	disliked: "ytmusic-player-bar #button-shape-dislike.dislike button",
+};
+
+async function setLike(key: keyof typeof LIKE_BUTTONS, wanted: boolean): Promise<boolean> {
+	const videoId = readActiveVideoId();
+	const current = readLikeStatus(videoId)[key];
+	if (current === wanted) return wanted;
+	const button = document.querySelector<HTMLElement>(LIKE_BUTTONS[key]);
+	if (button) button.click();
+	else {
+		// The new player bar has no like button on some accounts.
+		const endpoint = readLikeEndpoint(videoId, wanted ? (key === "liked" ? "LIKE" : "DISLIKE") : "INDIFFERENT");
+		if (!endpoint) return current;
+		// A refused request shows in the like state that waitLike reads.
+		sendServiceRequest(endpoint)?.then(undefined, () => undefined);
+	}
+	return waitLike(videoId, key, wanted);
+}
+
 export const trackControls = {
 	toggle: (player: PlayerApi) => {
 		const playing = isPlayingState(player);
@@ -210,24 +231,8 @@ export const trackControls = {
 	},
 	forward: (playerApi: PlayerApi, data?: SeekPayload) => trackControls.seek(playerApi, { time: Math.abs(Number(data?.time ?? 10000)) }),
 	backward: (playerApi: PlayerApi, data?: SeekPayload) => trackControls.seek(playerApi, { time: -Math.abs(Number(data?.time ?? 10000)) }),
-	like: async (liked: boolean) => {
-		const videoId = readActiveVideoId();
-		const btn = document.querySelector<HTMLElement>("ytmusic-player-bar #button-shape-like.like button");
-		const current = readLikeStatus(videoId);
-		if (!btn) return current.liked;
-		if (current.liked === liked) return liked;
-		btn.click();
-		return waitLike(videoId, "liked", liked);
-	},
-	dislike: async (disliked: boolean) => {
-		const videoId = readActiveVideoId();
-		const btn = document.querySelector<HTMLElement>("ytmusic-player-bar #button-shape-dislike.dislike button");
-		const current = readLikeStatus(videoId);
-		if (!btn) return current.disliked;
-		if (current.disliked === disliked) return disliked;
-		btn.click();
-		return waitLike(videoId, "disliked", disliked);
-	},
+	like: (liked: boolean) => setLike("liked", liked),
+	dislike: (disliked: boolean) => setLike("disliked", disliked),
 	volume: (playerApi: PlayerApi, data?: { volume?: number }) => {
 		if (typeof data?.volume === "number" && Number.isFinite(data.volume)) {
 			playerApi.setVolume(Math.max(0, Math.min(100, data.volume)));
@@ -354,35 +359,31 @@ async function queueAddVideo(videoId: string, index: number, store: YtmStoreLike
 	dispatchQueueAddItems(liveStore, items, index);
 }
 
-/** Playlist-only via yt-service-request (XOR playlistId, never with videoId). */
-async function queueAddPlaylist(playlistId: string, index: number, store: YtmStoreLike | null): Promise<void> {
+/** Lets YouTube Music send one of its own requests, as if one of its buttons was pressed. */
+function sendServiceRequest(endpoint: object): Promise<any> | undefined {
 	const bar = document.querySelector<HTMLElement>('ytmusic-app-layout>[slot="player-bar"]');
 	if (!bar) throw new Error("player bar not found");
+	const returnValue: any[] = [];
+	bar.dispatchEvent(
+		new CustomEvent("yt-action", {
+			bubbles: true,
+			cancelable: false,
+			composed: true,
+			detail: { actionName: "yt-service-request", args: [bar, endpoint], optionalAction: false, returnValue },
+		}),
+	);
+	return returnValue[0]?.ajaxPromise;
+}
 
+/** Playlist-only via yt-service-request (XOR playlistId, never with videoId). */
+async function queueAddPlaylist(playlistId: string, index: number, store: YtmStoreLike | null): Promise<void> {
 	await new Promise<void>((resolve, reject) => {
-		const returnValue: any[] = [];
-		bar.dispatchEvent(
-			new CustomEvent("yt-action", {
-				bubbles: true,
-				cancelable: false,
-				composed: true,
-				detail: {
-					actionName: "yt-service-request",
-					args: [
-						bar,
-						{
-							queueAddEndpoint: {
-								queueTarget: { playlistId },
-								queueInsertPosition: "INSERT_AT_END",
-							},
-						},
-					],
-					optionalAction: false,
-					returnValue,
-				},
-			}),
-		);
-		const ajax = returnValue[0]?.ajaxPromise;
+		const ajax = sendServiceRequest({
+			queueAddEndpoint: {
+				queueTarget: { playlistId },
+				queueInsertPosition: "INSERT_AT_END",
+			},
+		});
 		if (!ajax?.then) {
 			reject(new Error("queueAddEndpoint not accepted"));
 			return;

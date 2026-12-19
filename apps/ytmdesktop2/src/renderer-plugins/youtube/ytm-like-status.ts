@@ -1,6 +1,6 @@
 import { getPagePlayerApi } from "./world0/context";
 import { readCounterpartVideoId } from "./ytm-counterpart";
-import { resolveYtmStore } from "./ytm-store";
+import { resolveYtmStore, type YtmLikeStatusCode } from "./ytm-store";
 
 export type YtmLikeStatus = {
 	liked: boolean;
@@ -32,17 +32,20 @@ function statusFromCode(code: string | undefined): YtmLikeStatus | null {
 	return null;
 }
 
-type LikeButton = { target: string | undefined; status: YtmLikeStatus };
+type LikeEndpoint = { likeEndpoint?: { status?: string } };
+type LikeButton = { target: string | undefined; status: YtmLikeStatus; endpoints: LikeEndpoint[] };
 
 function findLikeButton(root: unknown, isThisSong: (target: string | undefined) => boolean, depth = 0, seen = new WeakSet<object>()): LikeButton | null {
 	if (!root || typeof root !== "object" || depth > 12 || seen.has(root)) return null;
 	seen.add(root);
 	const rec = root as Record<string, unknown>;
-	const renderer = rec.likeButtonRenderer as { likeStatus?: string; target?: { videoId?: string } } | undefined;
+	const renderer = rec.likeButtonRenderer as
+		| { likeStatus?: string; target?: { videoId?: string }; serviceEndpoints?: LikeEndpoint[] }
+		| undefined;
 	if (renderer && typeof renderer === "object") {
 		const target = renderer.target?.videoId;
 		const status = statusFromCode(renderer.likeStatus);
-		if (status && isThisSong(target)) return { target, status };
+		if (status && isThisSong(target)) return { target, status, endpoints: renderer.serviceEndpoints ?? [] };
 	}
 	for (const value of Object.values(rec)) {
 		const hit = findLikeButton(value, isThisSong, depth + 1, seen);
@@ -51,21 +54,29 @@ function findLikeButton(root: unknown, isThisSong: (target: string | undefined) 
 	return null;
 }
 
-/** Like state of the song. YouTube Music can keep it under the song's counterpart (music video / audio pair). */
-export function readLikeStatus(videoId: string | null = readActiveVideoId()): YtmLikeStatus {
-	const unknown = { liked: false, disliked: false, settled: false };
-	if (!videoId) return unknown;
-	const state = resolveYtmStore()?.getState?.();
-	const videos = state?.likeStatus?.videos;
+/** Like data of the loaded page for this song. YouTube Music can keep it under the song's counterpart (music video / audio pair). */
+function pageLikeButton(videoId: string): LikeButton | null {
 	let counterpart: string | null | undefined;
 	const isCounterpart = (target: string) => {
 		counterpart ??= readCounterpartVideoId(videoId) ?? "";
 		return target === counterpart;
 	};
-	const button = findLikeButton(
-		state?.playerPage?.playerPageWatchNextResponse,
+	return findLikeButton(
+		resolveYtmStore()?.getState?.()?.playerPage?.playerPageWatchNextResponse,
 		(target) => !target || target === videoId || isCounterpart(target),
 	);
+}
+
+/** The request YouTube's own button sends to change the like. */
+export function readLikeEndpoint(videoId: string | null, status: YtmLikeStatusCode): LikeEndpoint | undefined {
+	return videoId ? pageLikeButton(videoId)?.endpoints.find((endpoint) => endpoint.likeEndpoint?.status === status) : undefined;
+}
+
+export function readLikeStatus(videoId: string | null = readActiveVideoId()): YtmLikeStatus {
+	const unknown = { liked: false, disliked: false, settled: false };
+	if (!videoId) return unknown;
+	const videos = resolveYtmStore()?.getState?.()?.likeStatus?.videos;
+	const button = pageLikeButton(videoId);
 	// `videos` holds clicks made since the page data was loaded.
 	return statusFromCode(videos?.[button?.target ?? videoId]) ?? button?.status ?? unknown;
 }
