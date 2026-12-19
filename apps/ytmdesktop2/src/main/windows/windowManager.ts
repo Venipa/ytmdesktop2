@@ -271,9 +271,9 @@ export class WindowManager {
 		try {
 			const isAuthenticated = await googleLoginPopup(location, this.mainWindow!);
 			if (isAuthenticated) {
-				view.webContents.reload();
 				serverMain.emit("app.loadStart");
-				await new Promise<void>((resolve) => view.webContents.once("did-finish-load", () => resolve()));
+				// Not reload(): the view can still be on the /musicpremium page that asked for the login.
+				await view.webContents.loadURL(defaultUrl);
 			}
 		} catch (error) {
 			logger.error("Error handling Google login", error);
@@ -356,21 +356,39 @@ export class WindowManager {
 		// callWindowListeners(this.mainWindow, "will-resize", state);
 		logger.debug("windowState", this.mainWindow.getBounds());
 
-		await this.youtubeLoad?.then(() => {
-			if (isDevelopment || isProdDebug) {
-				this.views!.youtubeView.webContents.openDevTools({ mode: "detach" });
-			}
+		try {
+			await this.youtubeLoad;
+		} catch (error) {
+			// Offline or redirected (Korea: /musicpremium). The window must still open.
+			this.handleFailedLoad(this.views.youtubeView, error);
+		}
 
-			if (process.platform === "darwin") {
-				const bounds = getBoundsWithScaleFactor(this.mainWindow!);
-				this.mainWindow!.setBounds({
-					width: bounds.width + 1,
-				});
-				this.mainWindow!.setBounds({
-					width: bounds.width - 1,
-				});
-			}
-		});
+		if (isDevelopment || isProdDebug) {
+			this.views.youtubeView.webContents.openDevTools({ mode: "detach" });
+		}
+
+		if (process.platform === "darwin") {
+			const bounds = getBoundsWithScaleFactor(this.mainWindow);
+			this.mainWindow.setBounds({
+				width: bounds.width + 1,
+			});
+			this.mainWindow.setBounds({
+				width: bounds.width - 1,
+			});
+		}
+	}
+
+	private handleFailedLoad(view: WebContentsView, error: unknown) {
+		logger.warn("YouTube Music did not load", error);
+		// Aborted = another page took over, such as the login; a retry would interrupt it.
+		if ((error as { code?: string })?.code === "ERR_ABORTED") {
+			if (this.loadingView) this.mainWindow?.contentView.removeChildView(this.loadingView);
+			return;
+		}
+		setTimeout(() => {
+			if (!view.webContents || view.webContents.isDestroyed()) return;
+			view.webContents.loadURL(defaultUrl).catch((err) => this.handleFailedLoad(view, err));
+		}, 5000);
 	}
 
 	getWindow() {
