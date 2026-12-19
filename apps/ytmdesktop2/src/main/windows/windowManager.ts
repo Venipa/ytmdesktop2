@@ -12,7 +12,7 @@ import { join } from "path";
 import appIconPath from "~/build/favicon.ico?asset";
 import { createWindowContext } from "./mappedWindow";
 import { createApiView, createView, googleLoginPopup } from "./view";
-import { pushWindowStates } from "./webContentUtils";
+import { pushWindowStates, syncMainWindowStates } from "./webContentUtils";
 import { getBoundsWithScaleFactor, wrapWindowHandler } from "./windowUtils";
 
 function isChromecastSettingEnabled(): boolean {
@@ -98,10 +98,12 @@ export class WindowManager {
 		this.setupWindowEvents();
 		await this.initializeWindowState(bounds);
 
-		return createWindowContext({
+		const context = createWindowContext({
 			main: this.mainWindow,
 			views: this.views!,
 		});
+		syncMainWindowStates(context);
+		return context;
 	}
 
 	private setupWindowUserAgent() {

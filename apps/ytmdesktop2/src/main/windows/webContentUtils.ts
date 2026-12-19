@@ -187,7 +187,8 @@ export function syncMainWindowStates<
 	if (platform.isMacOS) {
 		subs.push(...["enter-full-screen", "leave-full-screen"].map((d) => fromMainEvent(ctx.main, d).pipe(delay(50)).subscribe(handleStates)));
 	}
-	ctx.main.once("close", () => {
+	// Not "close": that also fires when the window only hides to the tray.
+	ctx.main.once("closed", () => {
 		Object.entries(handles).forEach(([k, h]) => {
 			h.forEach((handle) => ctx.main.off(k as any, handle));
 		});
