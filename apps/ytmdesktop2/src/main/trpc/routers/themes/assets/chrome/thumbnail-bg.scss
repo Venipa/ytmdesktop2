@@ -38,9 +38,8 @@ ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]) {
       opacity(calc(1 - var(--ytmd-page-opacity, 0.67))) blur(var(--ytmd-thumbnail-blur, 0px));
     transform: translateZ(0);
     opacity: var(--ytmd-cover-shown, 0);
-    // Opacity only, so nothing is repainted. 18 steps need a third of the GPU time of a smooth fade on a 144 Hz screen.
-    // Same duration as COVER_FADE_MS.
-    transition: opacity 600ms steps(18);
+    // Opacity only, so it runs on the GPU and stays smooth while YouTube loads the song. Same duration as COVER_FADE_MS.
+    transition: opacity 300ms ease-out;
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;

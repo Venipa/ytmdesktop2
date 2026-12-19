@@ -5,7 +5,7 @@ export interface CoverLayers {
 	visible: 0 | 1;
 }
 
-export const COVER_FADE_MS = 600;
+export const COVER_FADE_MS = 300;
 
 /**
  * Crossfades covers between two layers. A cover is loaded before its fade starts, fades never overlap,

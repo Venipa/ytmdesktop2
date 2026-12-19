@@ -18,7 +18,8 @@ function setRootStyle(id: string, cssText: string | null): void {
 		el.id = id;
 		(document.head ?? document.documentElement).appendChild(el);
 	}
-	el.textContent = cssText;
+	// The same cover is pushed several times per song, and every write restyles the whole page.
+	if (el.textContent !== cssText) el.textContent = cssText;
 }
 
 /** Downloads and decodes a cover, so its fade doesn't start empty. Skipped while the thumbnail background is off. */
