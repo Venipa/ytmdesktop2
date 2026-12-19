@@ -1,4 +1,7 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { type ServerType, serve, upgradeWebSocket } from "@hono/node-server";
+import { isAllowedHost, isAllowedMutationContentType, isAllowedOrigin, resolveApiHost as resolveConfiguredHost } from "@main/api/apiSecurity";
 import { resolveEmbedsRoot } from "@main/api/resolveEmbedsRoot";
 import { tryServeEmbedFile } from "@main/api/serveEmbeds";
 import { isDevelopment } from "@main/infra/devUtils";
@@ -11,8 +14,6 @@ import { createLogger } from "@shared/utils/console";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { WSContext } from "hono/ws";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { WebSocketServer } from "ws";
 
 const log = createLogger("api-server");
@@ -38,6 +39,10 @@ function resolveApiPort(config: SettingsStore): number {
 		return DEFAULT_API_PORT;
 	}
 	return port;
+}
+
+function resolveListenHost(config: SettingsStore): string {
+	return resolveConfiguredHost(config?.api?.host);
 }
 
 function extractBearerToken(header: string | undefined): string | null {
@@ -79,19 +84,51 @@ export async function startApiServer(options: {
 }): Promise<ApiServerHandle> {
 	const { config, routes, onRequest, isAuthorized } = options;
 	const serverPort = resolveApiPort(config);
+	const serverHost = resolveListenHost(config);
 	const authRequired = config?.api?.authRequired === true;
 	const trackClients = new Set<WSContext>();
 
 	const app = new Hono();
 
+	// Cross-origin guard: browsers always send Origin on cross-origin requests (even without preflight),
+	// while local non-browser clients (Stream Deck, scripts, OBS) send none. Applies to WS upgrades too,
+	// which previously bypassed every origin check entirely. See issues #264/#265.
+	app.use("*", async (c, next) => {
+		const origin = c.req.header("Origin") ?? c.req.header("origin");
+		if (!isAllowedOrigin(origin, serverHost, serverPort)) {
+			log.warn(`blocked cross-origin request from ${String(origin)}`);
+			return c.json({ error: "forbidden" }, 403);
+		}
+		if (!isAllowedHost(c.req.header("Host"), serverHost, serverPort)) {
+			log.warn(`blocked request with unexpected Host ${String(c.req.header("Host"))}`);
+			return c.json({ error: "forbidden" }, 403);
+		}
+		return next();
+	});
+
 	// Skip CORS on WS upgrade — Hono WS mutates headers and CORS can conflict
 	app.use("*", async (c, next) => {
 		if (c.req.header("upgrade")?.toLowerCase() === "websocket") return next();
 		return cors({
-			origin: "*",
+			origin: (origin) => (isAllowedOrigin(origin, serverHost, serverPort) ? origin : undefined),
 			allowHeaders: ["Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization"],
 			allowMethods: ["GET", "POST", "OPTIONS"],
 		})(c, next);
+	});
+
+	// Mutation bodies must declare JSON (when present): JSON sent as text/plain is a CORS "simple request"
+	// that skips preflight, enabling blind cross-origin control. See issue #264.
+	app.use("/track/*", async (c, next) => {
+		if (c.req.method === "POST" && !isAllowedMutationContentType(c.req.header("Content-Type"))) {
+			return c.json({ error: "unsupported media type" }, 415);
+		}
+		return next();
+	});
+	app.use("/nav/*", async (c, next) => {
+		if (c.req.method === "POST" && !isAllowedMutationContentType(c.req.header("Content-Type"))) {
+			return c.json({ error: "unsupported media type" }, 415);
+		}
+		return next();
 	});
 
 	// Legacy clients (Windows PowerShell 5.1 Invoke-RestMethod) decode JSON as
@@ -320,11 +357,12 @@ export async function startApiServer(options: {
 			server = serve(
 				{
 					fetch: app.fetch,
+					hostname: serverHost,
 					port: serverPort,
 					websocket: { server: wss },
 				},
 				(info) => {
-					log.debug(`listening on port ${info.port}`);
+					log.debug(`listening on ${serverHost}:${info.port}`);
 					resolve();
 				},
 			);
