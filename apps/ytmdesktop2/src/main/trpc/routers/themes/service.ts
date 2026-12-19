@@ -205,7 +205,6 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 			this.settingsInstance.onSettingChange(
 				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
 				() => void this.onThemesSettingChange(),
-				{ debounce: 300 },
 			);
 			this.settingsInstance.onSettingChange("themes.accent", () => {
 				this.applyChain = this.applyChain

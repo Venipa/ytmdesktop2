@@ -1,7 +1,7 @@
+import type { AppRouter } from "@main/trpc/router";
+import type { inferRouterOutputs } from "@trpc/server";
 import { debounce } from "lodash-es";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { inferRouterOutputs } from "@trpc/server";
-import type { AppRouter } from "@main/trpc/router";
 import { trpc } from "@/lib/trpc";
 
 export type WindowState = NonNullable<inferRouterOutputs<AppRouter>["window"]["state"]>;
@@ -9,6 +9,8 @@ export type MainWindowState = NonNullable<inferRouterOutputs<AppRouter>["window"
 
 export type UseSettingsStateOptions<T> = {
 	debounce?: number;
+	/** With `debounce`: persist the first change at once and only hold back the ones that follow quickly. For switches, not for typing. */
+	leading?: boolean;
 	filter?: (value: unknown, prevValue: unknown) => boolean;
 	map?: (value: unknown) => T;
 	/** Fired after a value is successfully persisted (post-debounce). */
@@ -37,7 +39,7 @@ function resolveSettingValue<T>(raw: unknown, defaultValue: T, map?: (value: unk
  * (optionally debounced). Remote `onChange` events sync back in.
  */
 export function useSettingsState<T>(key: string, defaultValue: T, options: UseSettingsStateOptions<T> = {}): UseSettingsStateResult<T> {
-	const { debounce: debounceMs, filter, map, onPersisted } = options;
+	const { debounce: debounceMs, leading = false, filter, map, onPersisted } = options;
 	const utils = trpc.useUtils();
 	const queryInput = useMemo(() => ({ key, defaultValue: defaultValue ?? null }), [key, defaultValue]);
 
@@ -62,10 +64,10 @@ export function useSettingsState<T>(key: string, defaultValue: T, options: UseSe
 			});
 		};
 		if (typeof debounceMs === "number" && debounceMs > 0) {
-			return debounce(write, debounceMs, { maxWait: Math.max(debounceMs * 3, 250) });
+			return debounce(write, debounceMs, { leading, maxWait: Math.max(debounceMs * 3, 250) });
 		}
 		return write;
-	}, [key, debounceMs]);
+	}, [key, debounceMs, leading]);
 
 	useEffect(() => {
 		return () => {

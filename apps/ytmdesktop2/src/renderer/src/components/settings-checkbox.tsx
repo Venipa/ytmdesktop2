@@ -38,6 +38,7 @@ export function SettingsCheckbox({
 	const id = useId();
 	const [value, setValue, { isPending }] = useSettingsState<boolean>(configKey, defaultValue, {
 		debounce: 200,
+		leading: true,
 		onPersisted: updateMessage ? () => toast.success(updateMessage) : undefined,
 	});
 
