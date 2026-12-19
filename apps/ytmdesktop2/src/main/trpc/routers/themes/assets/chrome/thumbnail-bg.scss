@@ -34,7 +34,8 @@ ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]) {
     background-position: center;
     background-repeat: no-repeat;
     // The page opacity is how much of the page color covers the image.
-    filter: saturate(var(--ytmd-thumbnail-saturate, 1)) brightness(var(--ytmd-thumbnail-brightness, 1))
+    // 0.6 looks the same as a 40% black overlay, without another layer.
+    filter: saturate(calc(var(--ytmd-thumbnail-saturate, 1) * 1.1)) brightness(calc(var(--ytmd-thumbnail-brightness, 1) * 0.6))
       opacity(calc(1 - var(--ytmd-page-opacity, 0.67))) blur(var(--ytmd-thumbnail-blur, 0px));
     transform: translateZ(0);
     opacity: var(--ytmd-cover-shown, 0);
