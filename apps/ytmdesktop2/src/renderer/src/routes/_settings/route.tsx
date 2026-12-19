@@ -44,6 +44,7 @@ import {
 	SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SpinnerPage } from "@/components/ui/spinner";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_settings")({
@@ -251,10 +252,33 @@ const AppearanceNav = memo(function AppearanceNav() {
 	);
 });
 
+/** Escape closes the window, unless a popup, menu, dialog or key capture uses it first. */
+function useCloseOnEscape() {
+	const { mutate: closeWindow } = trpc.app.closeWindow.useMutation();
+
+	useEffect(() => {
+		let popupOpen = false;
+		// Checked before the popup reacts, because it may already be gone when the event bubbles up.
+		const onCapture = () => {
+			popupOpen = !!document.querySelector("[data-base-ui-portal] [data-open]");
+		};
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape" && !popupOpen && !event.defaultPrevented) closeWindow();
+		};
+		window.addEventListener("keydown", onCapture, true);
+		window.addEventListener("keydown", onKeyDown);
+		return () => {
+			window.removeEventListener("keydown", onCapture, true);
+			window.removeEventListener("keydown", onKeyDown);
+		};
+	}, [closeWindow]);
+}
+
 function SettingsLayout() {
 	useEffect(() => {
 		document.title = "YouTube Music - Settings";
 	}, []);
+	useCloseOnEscape();
 
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 

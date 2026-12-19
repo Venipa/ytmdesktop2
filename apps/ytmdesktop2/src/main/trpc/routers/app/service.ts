@@ -1,3 +1,4 @@
+import { version as releaseVersion } from "node:os";
 import { AfterInit, BaseProvider, BeforeStart } from "@main/core/baseProvider";
 import { applyYoutubeZoom, applyZoomToWebContents, clampZoomFactor } from "@main/domain/uiZoom";
 import { requestAppRelaunch } from "@main/handlers/quitHandler";
@@ -7,11 +8,10 @@ import { setSentryEnabled } from "@main/infra/sentry";
 import { serverMain } from "@main/ipc/serverEvents";
 import { getYoutubeView, onMusicReload } from "@main/lifecycle";
 import { trackService } from "@main/trpc/routers/track";
-import { centerWindowOnParent, createAppDialogWindow, createAppWindow, shortcutOnWindow, WindowOptions } from "@main/windows/windowUtils";
+import { centerWindowOnParent, createAppDialogWindow, createAppWindow, WindowOptions } from "@main/windows/windowUtils";
 import { stripUndefined } from "@shared/utils/object";
 import { App, BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, shell } from "electron";
 import { debounce } from "lodash-es";
-import { version as releaseVersion } from "node:os";
 
 const STATE_PAUSE_TIME = 30e4;
 const TEST_RESTART_NEEDED_DIALOG = isDevelopment && process.env.TEST_RESTART_NEEDED_DIALOG === "1";
@@ -215,9 +215,6 @@ export default class AppProvider extends BaseProvider implements AfterInit, Befo
             this.windowContext.main.focus();
           }
      
-        });
-        shortcutOnWindow(win, "Escape", () => {
-          win.close();
         });
         this.windowContext.views.settingsWindow = win as any;
         return win;
