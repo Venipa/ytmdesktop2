@@ -6,7 +6,7 @@ import { resetSync } from "@logtape/logtape";
 import { logger } from "@shared/utils/console";
 import { app } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { attachAppLogging, attachStdioErrorHandlers, getAppLogFile } from "./logging";
+import { attachAppLogging, getAppLogFile, ignoreStdioErrors } from "./logging";
 
 vi.mock("electron", () => ({
 	app: { getPath: vi.fn() },
@@ -44,30 +44,12 @@ describe("attachAppLogging file sink", () => {
 	});
 });
 
-
-describe("attachStdioErrorHandlers", () => {
-	it("ignores EPIPE from a closed stdio pipe instead of crashing", () => {
+describe("ignoreStdioErrors", () => {
+	it("keeps the app running when stdout or stderr is gone", () => {
 		const stream = new EventEmitter();
-		attachStdioErrorHandlers([stream as never]);
-		const error = Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
-
-		expect(() => stream.emit("error", error)).not.toThrow();
-	});
-
-	it("ignores streams destroyed during teardown", () => {
-		const stream = new EventEmitter();
-		attachStdioErrorHandlers([stream as never]);
-		const error = Object.assign(new Error("destroyed"), { code: "ERR_STREAM_DESTROYED" });
-
-		expect(() => stream.emit("error", error)).not.toThrow();
-	});
-
-	it("still surfaces unexpected stream errors", () => {
-		const stream = new EventEmitter();
-		attachStdioErrorHandlers([stream as never]);
-
-		expect(() => stream.emit("error", new Error("unexpected stream failure"))).toThrow(
-			"unexpected stream failure",
-		);
+		ignoreStdioErrors([stream as never]);
+		for (const code of ["EPIPE", "EIO"]) {
+			expect(() => stream.emit("error", Object.assign(new Error(code), { code }))).not.toThrow();
+		}
 	});
 });

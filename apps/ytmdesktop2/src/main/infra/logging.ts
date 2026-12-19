@@ -147,35 +147,18 @@ function showFatalErrorDialog(kind: string, reason: unknown): void {
 	}
 }
 
-type StdioStream = Pick<NodeJS.WriteStream, "on">;
-
-/** A broken stdio transport (closed pipe) is not an app failure. */
-function isBrokenStdioError(error: unknown): boolean {
-	const code = (error as NodeJS.ErrnoException | undefined)?.code;
-	return code === "EPIPE" || code === "ERR_STREAM_DESTROYED";
-}
-
 /**
- * The app is often started with stdout/stderr connected to a pipe whose reader exits (a
- * launcher, terminal or CI step). The next console write then raises `EPIPE`, which Electron
- * reports as an uncaughtException — and the uncaughtException handler logs through the same
- * broken stream. Broken stdio must never surface as a user-facing error dialog.
+ * stdout/stderr can be a pipe or terminal that is already closed (launcher, CI step). Without a listener the next
+ * console write becomes an uncaughtException, and that handler logs through the same broken stream.
  */
-export function attachStdioErrorHandlers(
-	streams: StdioStream[] = [process.stdout, process.stderr],
-): void {
-	for (const stream of streams) {
-		stream.on("error", (error: NodeJS.ErrnoException) => {
-			if (isBrokenStdioError(error)) return;
-			throw error;
-		});
-	}
+export function ignoreStdioErrors(streams: Pick<NodeJS.WriteStream, "on">[] = [process.stdout, process.stderr]): void {
+	for (const stream of streams) stream.on("error", () => {});
 }
 
 function attachProcessErrorHandlers() {
 	if (processHandlersAttached) return;
 	processHandlersAttached = true;
-	attachStdioErrorHandlers();
+	ignoreStdioErrors();
 	process.on("uncaughtException", (err) => {
 		logger.error("uncaughtException", err);
 		if (isAppQuitting()) return;
