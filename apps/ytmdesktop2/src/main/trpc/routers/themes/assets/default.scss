@@ -21,10 +21,10 @@
 // }
 $playerBarBackground: #0f0f11;
 ytmusic-app {
-  --ytmusic-player-bar-background: $playerBarBackground;
+  --ytmusic-player-bar-background: #{$playerBarBackground};
 }
 ytmusic-player-page.ytmusic-app {
-  background: rgba(0, 0, 0, 0.96);
+  background: rgb(0 0 0 / var(--ytmd-surface-opacity, 0.96));
 }
 .content.ytmusic-player-page {
   padding: 0;
@@ -101,7 +101,7 @@ ytmusic-player.ytmusic-player-page {
 }
 tp-yt-paper-dialog,
 tp-yt-paper-listbox.ytmusic-menu-popup-renderer {
-  background-color: rgba(#000, 0.96) !important;
+  background-color: rgb(0 0 0 / var(--ytmd-surface-opacity, 0.96)) !important;
   border: 0;
   box-shadow:
     0px 4.1px 5.3px rgba(0, 0, 0, 0.028),
@@ -130,8 +130,8 @@ ytmusic-player-bar .play-pause-button.ytmusic-player-bar {
 
 #right-controls,
 .middle-controls-buttons {
-  --yt-icon-button-icon-height: $playerIconSize - 4px;
-  --yt-icon-button-icon-width: $playerIconSize - 4px;
+  --yt-icon-button-icon-height: #{$playerIconSize - 4px};
+  --yt-icon-button-icon-width: #{$playerIconSize - 4px};
 
   .ytIconWrapperHost {
     padding: 2px;

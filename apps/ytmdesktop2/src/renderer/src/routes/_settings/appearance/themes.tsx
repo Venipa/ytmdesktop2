@@ -1,5 +1,6 @@
 import { RiPaletteLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
 import { SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
 import { SettingsInput } from "@/components/settings-input";
@@ -17,7 +18,10 @@ function ThemesSettingsPage() {
 	const [selected, , { isPending: selectedPending }] = useSettingsState("themes.selected", "default");
 	const [customFile, , { isPending: pathPending }] = useSettingsState("themes.customFile", "");
 	const { data: themes } = trpc.themes.list.useQuery();
-	const { mutateAsync: reload } = trpc.themes.reload.useMutation();
+	const reload = trpc.themes.reload.useMutation({
+		onSuccess: () => toast.success("Theme reloaded"),
+		onError: (error) => toast.error("Theme not applied", { description: error.message }),
+	});
 	const { mutateAsync: openFile } = trpc.app.openFile.useMutation();
 
 	const isCustom = selected === "custom";
@@ -85,7 +89,7 @@ function ThemesSettingsPage() {
 						</>
 					)}
 					<SettingsRow label="Reload theme" description="Recompile and inject the selected theme now." nested disabled={themeLocked}>
-						<Button type="button" size="sm" variant="outline" disabled={themeLocked || pathPending} onClick={() => void reload()}>
+						<Button type="button" size="sm" variant="outline" disabled={themeLocked || pathPending || reload.isLoading} onClick={() => reload.mutate()}>
 							Reload
 						</Button>
 					</SettingsRow>

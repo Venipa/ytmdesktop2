@@ -1,4 +1,5 @@
 import { AfterInit, BaseProvider } from "@main/core/baseProvider";
+import { emitAppToast } from "@main/lib/appToast";
 import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
 import chromeBlurCss from "@main/trpc/routers/themes/assets/chrome/blur.scss?inline";
@@ -8,20 +9,18 @@ import type { App } from "electron";
 import fs from "fs";
 import { debounce } from "lodash-es";
 import path from "path";
-import { ThemeCompiler } from "./compiler";
-import { CssInjector } from "./injector";
-import { BUNDLED_THEMES, defaultThemeScss, listThemes, resolveActiveSource } from "./registry";
+import { compileThemeFile } from "./compiler";
+import { defaultThemeScss, resolveActiveSource } from "./registry";
 import type { ThemesConfig } from "./types";
 
 export type { ThemesConfig } from "./types";
-export { listThemes };
 
 export default class ThemesProvider extends BaseProvider implements AfterInit {
 	private fileWatcher: fs.FSWatcher | null = null;
-	private readonly compiler = new ThemeCompiler();
-	private injector: CssInjector | null = null;
-	private readonly DEBOUNCE_DELAY = 1000;
-	private reapplyChain: Promise<void> = Promise.resolve();
+	private settingsBound = false;
+	private insertedCss: string[] = [];
+	private customCss = "";
+	private applyChain: Promise<void> = Promise.resolve();
 
 	get settingsInstance(): SettingsProvider {
 		return this.getProvider("settings");
@@ -36,28 +35,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 	}
 
 	private getConfig(): ThemesConfig {
-		return (
-			this.settingsInstance.get<ThemesConfig>("themes") ?? {
-				enabled: true,
-				selected: "default",
-				customFile: null,
-				watching: false,
-				thumbnailBackground: true,
-				blur: true,
-			}
-		);
-	}
-
-private boundWebContentsId: number | null = null;
-
-	private getInjector(): CssInjector | null {
-		const webContents = this.windowContext?.views?.youtubeView?.webContents;
-		if (!webContents || webContents.isDestroyed()) return null;
-		if (!this.injector || this.boundWebContentsId !== webContents.id) {
-			this.injector = new CssInjector(webContents);
-			this.boundWebContentsId = webContents.id;
-		}
-		return this.injector;
+		return this.settingsInstance.get<ThemesConfig>("themes");
 	}
 
 	private closeWatcher(): void {
@@ -79,16 +57,10 @@ private boundWebContentsId: number | null = null;
 	private setupFileWatcher(scssPath: string): void {
 		this.closeWatcher();
 		try {
-			const debouncedUpdate = debounce(async () => {
-				this.logger.debug(`Theme file changed: ${scssPath}`);
-				await this.updateTheme(true);
-			}, this.DEBOUNCE_DELAY);
-
-			const watchDir = path.dirname(scssPath);
-			this.fileWatcher = fs.watch(watchDir, (_eventType, filename) => {
-				if (filename === path.basename(scssPath)) {
-					debouncedUpdate();
-				}
+			const update = debounce(() => void this.applyOrToast(), 300);
+			// Any style file in the folder: a theme can @use others next to it.
+			this.fileWatcher = fs.watch(path.dirname(scssPath), (_eventType, filename) => {
+				if (filename && /\.(css|scss|sass)$/i.test(filename)) update();
 			});
 
 			this.fileWatcher.on("error", (error) => {
@@ -103,117 +75,74 @@ private boundWebContentsId: number | null = null;
 		}
 	}
 
-	async updateTheme(bypassCache = false): Promise<boolean> {
+	/**
+	 * Insert every enabled layer in one fixed order, theme last, then drop the previous ones.
+	 * Runs one at a time; overlapping runs would leave styles behind that can't be removed.
+	 */
+	apply(): Promise<void> {
+		const run = this.applyChain.then(() => this.insertLayers());
+		this.applyChain = run.catch(() => undefined);
+		return run;
+	}
+
+	private async insertLayers(): Promise<void> {
+		const webContents = this.windowContext?.views?.youtubeView?.webContents;
+		if (!webContents || webContents.isDestroyed()) return;
+
 		const config = this.getConfig();
-		const injector = this.getInjector();
-		if (!injector) return false;
-
-		if (!config.enabled) {
-			await injector.clear("theme");
-			return false;
-		}
-
 		const source = resolveActiveSource(config);
-		if (!source) {
-			await injector.clear("theme");
-			return false;
+		let themeCss = source?.value;
+		let failure: unknown;
+		if (source?.type === "file") {
+			// A broken file keeps its last working styles; the other layers still apply.
+			try {
+				this.customCss = await compileThemeFile(source.value);
+			} catch (error) {
+				failure = error;
+			}
+			themeCss = this.customCss;
 		}
+		const layers = [
+			chromeScrollbarCss,
+			(config.thumbnailBackground ?? true) && chromeThumbnailCss,
+			(config.blur ?? true) && chromeBlurCss,
+			themeCss,
+		];
 
-		const css =
-			source.type === "string"
-				? source.value
-				: await this.compiler.compileFile(source.value, bypassCache);
-
-		if (!css) return false;
-
-		this.logger.debug(`Injecting theme [${source.id}]${bypassCache ? " (cache bypassed)" : ""}`);
-		return injector.inject("theme", css);
+		const previous = this.insertedCss;
+		this.insertedCss = [];
+		for (const css of layers) {
+			if (css) this.insertedCss.push(await webContents.insertCSS(css));
+		}
+		// Keys from before a page reload no longer exist; removing them is harmless.
+		for (const key of previous) await webContents.removeInsertedCSS(key).catch(() => undefined);
+		if (failure) throw failure;
+		this.logger.debug(`Applied styles, theme: ${source?.id ?? "none"}`);
 	}
 
-	/** Force recompile + inject (Reload / tRPC). */
-	async requestUpdate(): Promise<void> {
-		await this.updateTheme(true);
+	/** For changes nobody waits on: tell the user when the theme could not be applied. */
+	async applyOrToast(): Promise<void> {
+		try {
+			await this.apply();
+		} catch (error) {
+			this.logger.error("Failed to apply theme", error);
+			const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+			emitAppToast(this.windowContext, { type: "error", message: `Theme not applied: ${message}` });
+		}
 	}
 
-	async reapplyAllStyles(): Promise<void> {
-		this.reapplyChain = this.reapplyChain
-			.catch(() => undefined)
-			.then(async () => {
-				// Fresh injector after document reload — old insertCSS keys are stale.
-				this.injector = null;
-				this.boundWebContentsId = null;
-				const injector = this.getInjector();
-				if (!injector) return;
-
-				await injector.inject("chrome", chromeScrollbarCss);
-
-				const config = this.getConfig();
-				const thumbnailOn = config.thumbnailBackground ?? true;
-				if (thumbnailOn) {
-					await injector.inject("thumbnail", chromeThumbnailCss);
-				}
-
-				const blurOn = config.blur ?? true;
-				if (blurOn) {
-					await injector.inject("blur", chromeBlurCss);
-				}
-
-				if (config.enabled) await this.updateTheme();
-			});
-		return this.reapplyChain;
-	}
-
-	private async applyThumbnail(enabled: boolean): Promise<void> {
-		const injector = this.getInjector();
-		if (!injector) return;
-		if (enabled) await injector.inject("thumbnail", chromeThumbnailCss);
-		else await injector.clear("thumbnail");
-		// Blur softens thumbnail ::before — re-inject after so filter wins cascade.
-		const blurOn = this.getConfig().blur ?? true;
-		if (blurOn) await this.applyBlur(true);
-	}
-
-	private async applyBlur(enabled: boolean): Promise<void> {
-		const injector = this.getInjector();
-		if (!injector) return;
-		if (enabled) await injector.inject("blur", chromeBlurCss);
-		else await injector.clear("blur");
-	}
-
-	private async onThemesSettingChange(_value: unknown, _prev: unknown, key: string): Promise<void> {
+	private async onThemesSettingChange(): Promise<void> {
 		const config = this.getConfig();
-		this.logger.debug(`Themes setting changed: ${key}`);
-
-		if (key === "themes.thumbnailBackground") {
-			await this.applyThumbnail(!!config.thumbnailBackground);
-			return;
-		}
-
-		if (key === "themes.blur") {
-			await this.applyBlur(!!config.blur);
-			return;
-		}
-
+		if (config.enabled && config.selected === "custom") this.ensureCustomFile();
 		this.syncWatcher();
-
-		if (!config.enabled) {
-			const injector = this.getInjector();
-			await injector?.clear("theme");
-			return;
-		}
-
-		if (config.selected === "custom") {
-			await this.ensureCustomFile();
-		}
-
-		await this.updateTheme(true);
+		await this.applyOrToast();
 	}
 
 	/**
 	 * When Custom is selected and no file exists, seed Documents custom.scss.
 	 * Never flips `enabled`.
 	 */
-	private async ensureCustomFile(): Promise<string | null> {
+	private ensureCustomFile(): void {
 		const config = this.getConfig();
 		const customPath = config.customFile ?? this.getDefaultCustomPath();
 		const parent = path.dirname(customPath);
@@ -227,35 +156,25 @@ private boundWebContentsId: number | null = null;
 			if (!config.customFile) {
 				this.settingsInstance.set("themes.customFile", customPath);
 			}
-			return customPath;
 		} catch (error: any) {
 			this.logger.error(`Failed to ensure custom theme file: ${error?.message || "Unknown error"}`);
-			return null;
 		}
 	}
 
 	async AfterInit() {
-		this.settingsInstance.onSettingChange(
-			["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur"],
-			(value, prev, key) => void this.onThemesSettingChange(value, prev, key),
-			{ debounce: 1000 },
-		);
-
-		const config = this.getConfig();
-		if (config.enabled && config.selected === "custom") {
-			await this.ensureCustomFile();
+		if (!this.settingsBound) {
+			this.settingsBound = true;
+			this.settingsInstance.onSettingChange(
+				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur"],
+				() => void this.onThemesSettingChange(),
+				{ debounce: 300 },
+			);
 		}
-
-		this.syncWatcher();
-		await this.reapplyAllStyles();
-	}
-
-	getBundledThemeIds(): string[] {
-		return Object.keys(BUNDLED_THEMES);
+		await this.onThemesSettingChange();
 	}
 }
 
 onMusicReload(async (ctx) => {
 	const themes = ctx.getProvider("themes") as ThemesProvider | undefined;
-	if (themes) await themes.reapplyAllStyles();
+	if (themes) await themes.applyOrToast();
 });

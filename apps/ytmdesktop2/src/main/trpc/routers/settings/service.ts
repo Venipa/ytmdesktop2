@@ -233,7 +233,7 @@ export default class SettingsProvider extends BaseProvider implements OnDestroy,
 				const url = new URL(location);
 				if (url) {
 					if (url.hostname === defaultUri.hostname && previousHostname !== url.hostname) {
-						void this.getProvider("themes").reapplyAllStyles();
+						void this.getProvider("themes").applyOrToast();
 					}
 					previousHostname = url.hostname;
 					if (url.hostname !== defaultUri.hostname) {
