@@ -116,6 +116,8 @@ export class TrackService {
 	private _pendingLike: { videoId: string; liked: boolean; disliked: boolean } | null = null;
 	private _trackState: TrackState | null = null;
 	private _trackDataCache: TrackEntry | null = null;
+	/** Song whose cover was pushed to the page last. */
+	private styledTrackId: string | null = null;
 	private _currentPallete: { id: string; color: string } | null = null;
 	private trackChangeTimeout: NodeJS.Timeout | null = null;
 	private lastLastFmTrackId: string | null = null;
@@ -1188,6 +1190,7 @@ export class TrackService {
 	}
 
 	private async pushTrackStyle(track: TrackData) {
+		this.styledTrackId = track.video.videoId;
 		const hqThumbnail = track.context?.thumbnail?.thumbnails?.sort(firstBy((d) => d.width, "desc"))[0]?.url ?? track.meta.thumbnail;
 		YtmClient.push("css.thumbnail", hqThumbnail ? `url(${hqThumbnail})` : "transparent");
 
@@ -1197,6 +1200,8 @@ export class TrackService {
 			if (state.accent === trackAccent) return;
 			state.accent = trackAccent;
 		});
+		// A newer song pushed its cover while this color was loading.
+		if (this.styledTrackId !== track.video.videoId) return;
 		YtmClient.push("css.thumbnail-accent", trackAccent ?? "transparent");
 		void (this.getProvider("themes") as ThemesProvider | undefined)?.updateTitleBarColor();
 		this.logger.debug("track:style", trackAccent, hqThumbnail);
