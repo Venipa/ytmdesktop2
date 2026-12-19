@@ -1,8 +1,7 @@
 import preloadRoot from "./base";
-import { createContextExposer, createHostDetector, createIpcReporter, initializeWithDomLoaded, YOUTUBE_HOST_PREFIX } from "./utils";
+import { createHostDetector, createIpcReporter, initializeWithDomLoaded, YOUTUBE_HOST_PREFIX } from "./utils";
 
 // Initialize utilities
-const contextExposer = createContextExposer();
 const reportLoginSuccess = createIpcReporter("g-login-success");
 const isYoutubeWindow = createHostDetector(YOUTUBE_HOST_PREFIX);
 
@@ -10,10 +9,3 @@ const isYoutubeWindow = createHostDetector(YOUTUBE_HOST_PREFIX);
 initializeWithDomLoaded(() => {
 	if (isYoutubeWindow()) reportLoginSuccess();
 }, preloadRoot);
-
-// Expose API to window
-contextExposer.expose("ytdapi", {
-	isYoutubeWindow: isYoutubeWindow(),
-	api: preloadRoot.api,
-	process: preloadRoot.app,
-});
