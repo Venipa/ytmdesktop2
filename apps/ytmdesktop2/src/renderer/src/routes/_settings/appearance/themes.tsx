@@ -1,6 +1,7 @@
+import { RiPaletteLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsGroup, SettingsRow } from "@/components/settings-group";
+import { SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
 import { SettingsInput } from "@/components/settings-input";
 import { SettingsSelect } from "@/components/settings-select";
 import { Button } from "@/components/ui/button";
@@ -29,56 +30,68 @@ function ThemesSettingsPage() {
 		];
 
 	return (
-		<SettingsGroup title="Themes" description="Pick a bundled theme or inject your own SCSS/CSS into YouTube Music.">
-			<SettingsCheckbox configKey="themes.enabled">Enable themes</SettingsCheckbox>
-			<SettingsSelect
-				configKey="themes.selected"
-				label="Theme"
-				defaultValue="default"
-				nested
-				disabled={themeLocked}
-				options={themeOptions}
-			/>
-			{isCustom && !selectedPending && (
-				<>
-					<SettingsCheckbox
-						configKey="themes.watching"
+		<SettingsGroup
+			title="Themes"
+			description="Pick a bundled theme or inject your own SCSS/CSS into YouTube Music."
+			feature={
+				<SettingsFeature
+					control={
+						<SettingsCheckbox configKey="themes.enabled" icon={<SettingsFeatureIcon icon={RiPaletteLine} active={enabled} />}>
+							Enable themes
+						</SettingsCheckbox>
+					}
+				>
+					<SettingsSelect
+						configKey="themes.selected"
+						label="Theme"
+						defaultValue="default"
 						nested
 						disabled={themeLocked}
-						description="Recompile and inject when the file changes on disk."
-					>
-						Update on changes
-					</SettingsCheckbox>
-					<SettingsInput
-						configKey="themes.customFile"
-						type="file"
-						accept=".scss,.sass,.css"
-						label="Custom theme file"
-						nested
-						disabled={themeLocked}
-						hint={
-							<div className="flex justify-end gap-2">
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									disabled={themeLocked || pathPending || !customFile}
-									onClick={() => {
-										if (customFile) void openFile(customFile);
-									}}
-								>
-									Open file
-								</Button>
-							</div>
-						}
+						options={themeOptions}
 					/>
-				</>
-			)}
-			<SettingsRow label="Reload theme" description="Recompile and inject the selected theme now." nested disabled={themeLocked}>
-				<Button type="button" size="sm" variant="outline" disabled={themeLocked || pathPending} onClick={() => void reload()}>
-					Reload
-				</Button>
-			</SettingsRow>
+					{isCustom && !selectedPending && (
+						<>
+							<SettingsCheckbox
+								configKey="themes.watching"
+								nested
+								disabled={themeLocked}
+								description="Recompile and inject when the file changes on disk."
+							>
+								Update on changes
+							</SettingsCheckbox>
+							<SettingsInput
+								configKey="themes.customFile"
+								type="file"
+								accept=".scss,.sass,.css"
+								label="Custom theme file"
+								nested
+								disabled={themeLocked}
+								hint={
+									<div className="flex justify-end gap-2">
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											disabled={themeLocked || pathPending || !customFile}
+											onClick={() => {
+												if (customFile) void openFile(customFile);
+											}}
+										>
+											Open file
+										</Button>
+									</div>
+								}
+							/>
+						</>
+					)}
+					<SettingsRow label="Reload theme" description="Recompile and inject the selected theme now." nested disabled={themeLocked}>
+						<Button type="button" size="sm" variant="outline" disabled={themeLocked || pathPending} onClick={() => void reload()}>
+							Reload
+						</Button>
+					</SettingsRow>
+				</SettingsFeature>
+			}
+		>
 			<SettingsCheckbox configKey="themes.thumbnailBackground">Enable thumbnail background</SettingsCheckbox>
 			<SettingsCheckbox configKey="themes.blur" description="Glass blur on player, bar, and dialogs. Turn off for better performance.">
 				Enable blur

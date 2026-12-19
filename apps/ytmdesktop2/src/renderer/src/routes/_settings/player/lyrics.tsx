@@ -1,7 +1,8 @@
+import { RiChatQuoteLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { LyricsProvidersOrder } from "@/components/lyrics-providers-order";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsAdvanced, SettingsGroup, SettingsGroupBody } from "@/components/settings-group";
+import { SettingsAdvanced, SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsGroupBody } from "@/components/settings-group";
 import { SettingsInput } from "@/components/settings-input";
 import { SettingsSelect, type SettingsSelectOption } from "@/components/settings-select";
 import { useSettingsState } from "@/hooks/use-settings";
@@ -46,29 +47,39 @@ function LyricsSettingsPage() {
 			<SettingsGroup
 				title="Lyrics"
 				description="Replace the YouTube Music Lyrics tab with timed lyrics. Word or syllable highlighting uses whatever the winning provider returns."
+				feature={
+					<SettingsFeature
+						control={
+							<SettingsCheckbox
+								configKey="lyrics.enabled"
+								icon={<SettingsFeatureIcon icon={RiChatQuoteLine} active={lyricsEnabled} />}
+								description="When enabled, open the Lyrics tab in the player to see synced lines. Click a line or word to seek."
+							>
+								Enable lyrics
+							</SettingsCheckbox>
+						}
+					>
+						<SettingsCheckbox
+							configKey="lyrics.autoOpenTab"
+							nested
+							defaultValue={true}
+							disabled={!lyricsEnabled}
+							description="Switch the player page to the Lyrics tab when lyrics for a new track are found. Once per track, so switching away by hand sticks."
+						>
+							Auto-open Lyrics tab
+						</SettingsCheckbox>
+						<SettingsSelect
+							configKey="lyrics.lineStyle"
+							nested
+							defaultValue="fill"
+							disabled={!lyricsEnabled}
+							label="Highlight style"
+							description="How the current line shows progress. Text fill needs word/syllable timing from the provider; line timing only says when a line starts, not how fast it's sung, so those songs get a plain highlight or the constant-rate bar."
+							options={LINE_STYLE_OPTIONS}
+						/>
+					</SettingsFeature>
+				}
 			>
-				<SettingsCheckbox
-					configKey="lyrics.enabled"
-					description="When enabled, open the Lyrics tab in the player to see synced lines. Click a line or word to seek."
-				>
-					Enable lyrics
-				</SettingsCheckbox>
-				<SettingsCheckbox
-					configKey="lyrics.autoOpenTab"
-					defaultValue={true}
-					disabled={!lyricsEnabled}
-					description="Switch the player page to the Lyrics tab when lyrics for a new track are found. Once per track, so switching away by hand sticks."
-				>
-					Auto-open Lyrics tab
-				</SettingsCheckbox>
-				<SettingsSelect
-					configKey="lyrics.lineStyle"
-					defaultValue="fill"
-					disabled={!lyricsEnabled}
-					label="Highlight style"
-					description="How the current line shows progress. Text fill needs word/syllable timing from the provider; line timing only says when a line starts, not how fast it's sung, so those songs get a plain highlight or the constant-rate bar."
-					options={LINE_STYLE_OPTIONS}
-				/>
 				<SettingsAdvanced watch={LYRICS_ADVANCED}>
 					<SettingsCheckbox
 						configKey="lyrics.preferWordSync"

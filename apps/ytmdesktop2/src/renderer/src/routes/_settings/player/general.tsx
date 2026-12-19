@@ -1,6 +1,7 @@
+import { RiVideoLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsGroup } from "@/components/settings-group";
+import { SettingsFeature, SettingsFeatureIcon, SettingsGroup } from "@/components/settings-group";
 import { SettingsSelect } from "@/components/settings-select";
 import { Badge } from "@/components/ui/badge";
 import { useSettingsState } from "@/hooks/use-settings";
@@ -83,22 +84,32 @@ function PlayerGeneralSettingsPage() {
 				</SettingsCheckbox>
 			</SettingsGroup>
 
-			<SettingsGroup title="Video">
-				<SettingsCheckbox configKey="player.res.enabled">Customize player video settings</SettingsCheckbox>
-				<SettingsSelect
-					configKey="player.res.prefer"
-					label="Preferred video resolution"
-					nested
-					disabled={!resEnabled || resPending}
-					options={[
-						{ value: "hd2160", label: "2160P UHD / 4K" },
-						{ value: "hd1440", label: "1440P QHD" },
-						{ value: "hd1080", label: "1080P FHD" },
-						{ value: "hd720", label: "720P HD" },
-						{ value: "auto", label: "Default" },
-					]}
-				/>
-			</SettingsGroup>
+			<SettingsGroup
+				title="Video"
+				feature={
+					<SettingsFeature
+						control={
+							<SettingsCheckbox configKey="player.res.enabled" icon={<SettingsFeatureIcon icon={RiVideoLine} active={resEnabled} />}>
+								Customize player video settings
+							</SettingsCheckbox>
+						}
+					>
+						<SettingsSelect
+							configKey="player.res.prefer"
+							label="Preferred video resolution"
+							nested
+							disabled={!resEnabled || resPending}
+							options={[
+								{ value: "hd2160", label: "2160P UHD / 4K" },
+								{ value: "hd1440", label: "1440P QHD" },
+								{ value: "hd1080", label: "1080P FHD" },
+								{ value: "hd720", label: "720P HD" },
+								{ value: "auto", label: "Default" },
+							]}
+						/>
+					</SettingsFeature>
+				}
+			/>
 		</>
 	);
 }

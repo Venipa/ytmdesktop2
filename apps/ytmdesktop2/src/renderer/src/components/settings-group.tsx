@@ -1,6 +1,6 @@
 import { RiArrowRightSLine } from "@remixicon/react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,8 @@ export const settingsRowVariants = cva("min-h-13 px-3.5 py-3", {
 			/** Horizontal Field: undo its items-start when FieldContent is present. */
 			field: "items-center gap-4 has-[>[data-slot=field-content]]:items-center *:data-[slot=field-content]:min-w-0",
 		},
-		/** Indent under the setting it depends on. */
-		nested: { true: "pl-8", false: "" },
+		/** Sub-option in a SettingsFeature panel: lines up with the label beside the feature icon. */
+		nested: { true: "min-h-11 py-2.5 pl-14.5", false: "" },
 		disabled: { true: "opacity-50", false: "" },
 		/** Whole row toggles the control. */
 		interactive: {
@@ -33,6 +33,8 @@ export type SettingsRowVariants = VariantProps<typeof settingsRowVariants>;
 
 export const settingsLabelClass = "text-[13px]/[18px] font-medium";
 
+const settingsListClass = "flex flex-col overflow-hidden rounded-lg bg-card text-card-foreground ring-1 ring-foreground/10";
+
 export interface SettingsGroupProps {
 	title?: ReactNode;
 	/** One short line under the heading. */
@@ -42,11 +44,13 @@ export interface SettingsGroupProps {
 	/** Muted line under the list (links, notes). */
 	footer?: ReactNode;
 	className?: string;
+	/** A SettingsFeature card, shown above the list. */
+	feature?: ReactNode;
 	children?: ReactNode;
 }
 
 /** Heading + one rounded list; rows are separated by hairlines. */
-export function SettingsGroup({ title, description, action, footer, className, children }: SettingsGroupProps) {
+export function SettingsGroup({ title, description, action, footer, className, feature, children }: SettingsGroupProps) {
 	return (
 		<section className={cn("flex flex-col gap-2", className)}>
 			{title || action ? (
@@ -58,15 +62,41 @@ export function SettingsGroup({ title, description, action, footer, className, c
 					{action}
 				</div>
 			) : null}
-			<div className="flex flex-col divide-y divide-border overflow-hidden rounded-lg bg-card text-card-foreground ring-1 ring-foreground/10">
-				{children}
-			</div>
+			{feature}
+			{children ? <div className={cn(settingsListClass, "divide-y divide-border")}>{children}</div> : null}
 			{footer ? <div className="px-0.5 text-xs/4 text-muted-foreground">{footer}</div> : null}
 		</section>
 	);
 }
 
+/** A setting with sub-options: its row (`control`, with a SettingsFeatureIcon) on top, the `nested` rows in a tinted panel below. */
+export function SettingsFeature({ control, children }: { control: ReactNode; children: ReactNode }) {
+	return (
+		<div className={cn(settingsListClass, "*:first:min-h-15")}>
+			{control}
+			<div className="flex flex-col bg-foreground/4">{children}</div>
+		</div>
+	);
+}
+
+/** Icon tile of a SettingsFeature; accent-coloured while the feature is on. */
+export function SettingsFeatureIcon({ icon: Icon, active }: { icon: ComponentType<{ className?: string }>; active: boolean }) {
+	return (
+		<span
+			aria-hidden
+			className={cn(
+				"-mr-1 flex size-8 shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-out",
+				active ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground",
+			)}
+		>
+			<Icon className="size-4.5" />
+		</span>
+	);
+}
+
 export interface SettingsRowProps {
+	/** SettingsFeatureIcon, when this row heads a SettingsFeature. */
+	icon?: ReactNode;
 	label?: ReactNode;
 	description?: ReactNode;
 	/** Control shown on the right. */
@@ -77,12 +107,13 @@ export interface SettingsRowProps {
 }
 
 /** Label/description left, control right. For settings not backed by a SettingsCheckbox/Select. */
-export function SettingsRow({ label, description, children, nested, disabled, className }: SettingsRowProps) {
+export function SettingsRow({ icon, label, description, children, nested, disabled, className }: SettingsRowProps) {
 	return (
 		<div
 			data-disabled={disabled || undefined}
 			className={cn(settingsRowVariants({ layout: "inline", nested, disabled }), className)}
 		>
+			{icon}
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				{label ? <div className={settingsLabelClass}>{label}</div> : null}
 				{description ? <SettingsDescription>{description}</SettingsDescription> : null}

@@ -1,6 +1,7 @@
+import { RiDiscordLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsGroup } from "@/components/settings-group";
+import { SettingsFeature, SettingsFeatureIcon, SettingsGroup } from "@/components/settings-group";
 import { useSettingsState } from "@/hooks/use-settings";
 
 export const Route = createFileRoute("/_settings/discord")({
@@ -19,11 +20,19 @@ function DiscordSettingsPage() {
 					Learn more about Rich Presence
 				</a>
 			}
-		>
-			<SettingsCheckbox configKey="discord.enabled">Enable Discord</SettingsCheckbox>
-			<SettingsCheckbox configKey="discord.buttons" nested disabled={!discordEnabled}>
-				Show Discord buttons
-			</SettingsCheckbox>
-		</SettingsGroup>
+			feature={
+				<SettingsFeature
+					control={
+						<SettingsCheckbox configKey="discord.enabled" icon={<SettingsFeatureIcon icon={RiDiscordLine} active={discordEnabled} />}>
+							Enable Discord
+						</SettingsCheckbox>
+					}
+				>
+					<SettingsCheckbox configKey="discord.buttons" nested disabled={!discordEnabled}>
+						Show Discord buttons
+					</SettingsCheckbox>
+				</SettingsFeature>
+			}
+		/>
 	);
 }

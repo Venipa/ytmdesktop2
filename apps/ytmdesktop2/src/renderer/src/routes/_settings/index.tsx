@@ -1,6 +1,7 @@
+import { RiRocketLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsAdvanced, SettingsGroup } from "@/components/settings-group";
+import { SettingsAdvanced, SettingsFeature, SettingsFeatureIcon, SettingsGroup } from "@/components/settings-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,13 +38,26 @@ function GenericSettingsPage() {
 				</Card>
 			)}
 
-			<SettingsGroup title="Application">
-				<SettingsCheckbox configKey="app.autostart" description="Launch YouTube Music when you sign in.">
-					Enable autostart
-				</SettingsCheckbox>
-				<SettingsCheckbox configKey="app.autostartMinimized" nested disabled={!appAutostartEnabled || autostartPending}>
-					Start minimized
-				</SettingsCheckbox>
+			<SettingsGroup
+				title="Application"
+				feature={
+					<SettingsFeature
+						control={
+							<SettingsCheckbox
+								configKey="app.autostart"
+								icon={<SettingsFeatureIcon icon={RiRocketLine} active={appAutostartEnabled} />}
+								description="Launch YouTube Music when you sign in."
+							>
+								Enable autostart
+							</SettingsCheckbox>
+						}
+					>
+						<SettingsCheckbox configKey="app.autostartMinimized" nested disabled={!appAutostartEnabled || autostartPending}>
+							Start minimized
+						</SettingsCheckbox>
+					</SettingsFeature>
+				}
+			>
 				<SettingsCheckbox configKey="app.minimizeTrayOverride" description="Close window to tray instead of quitting.">
 					Minimize to tray on close
 				</SettingsCheckbox>

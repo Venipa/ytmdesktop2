@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 
 export interface SettingsCheckboxProps {
 	configKey: string;
+	/** SettingsFeatureIcon, when this row heads a SettingsFeature. */
+	icon?: ReactNode;
 	defaultValue?: boolean;
 	className?: string;
 	children?: ReactNode;
@@ -23,6 +25,7 @@ export interface SettingsCheckboxProps {
 
 export function SettingsCheckbox({
 	configKey,
+	icon,
 	defaultValue = false,
 	className,
 	children,
@@ -62,6 +65,7 @@ export function SettingsCheckbox({
 				apply(!value);
 			}}
 		>
+			{icon}
 			<FieldContent>
 				{/* No htmlFor — row onClick owns the toggle (avoids double-fire with Switch). */}
 				<FieldLabel id={`${id}-label`} className={cn("pointer-events-none cursor-pointer", settingsLabelClass)}>{children}</FieldLabel>
