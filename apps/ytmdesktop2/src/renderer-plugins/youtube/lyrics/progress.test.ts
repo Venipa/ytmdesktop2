@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordProgress } from "./progress";
+import { redrawKey, wordProgress } from "./progress";
 
 describe("wordProgress", () => {
 	const word = { text: "Hello", timeMs: 1000, durationMs: 2000 };
@@ -25,5 +25,20 @@ describe("wordProgress", () => {
 		expect(wordProgress({ ...word, durationMs: Infinity }, 2000)).toBe(0);
 		expect(wordProgress({ ...word, timeMs: NaN }, 2000)).toBe(0);
 		expect(wordProgress(word, NaN)).toBe(0);
+	});
+});
+
+describe("redrawKey", () => {
+	const word = (timeMs: number) => ({ text: "la", timeMs, durationMs: 500 });
+	const words = [{ text: "la la", timeMs: 1000, durationMs: 1000, words: [word(1000), word(1500)] }];
+	const plain = [{ text: "la la", timeMs: 1000, durationMs: 1000 }];
+	const redraws = (lines: typeof words | typeof plain, style: "highlight" | "bar" | "fill") =>
+		new Set([0, 500, 1000, 1200, 1400, 1500, 1800].map((time) => redrawKey(lines, time, style))).size;
+
+	it("changes per word or line, and per frame only for the moving styles", () => {
+		expect(redraws(words, "highlight")).toBe(3);
+		expect(redraws(plain, "fill")).toBe(2);
+		expect(redraws(words, "fill")).toBe(6);
+		expect(redraws(plain, "bar")).toBe(6);
 	});
 });

@@ -50,6 +50,8 @@ const LYRICS_ADVANCED = [
 const PROVIDERS_ADVANCED = [["lyrics.betterLyricsApiKey", ""]] as const;
 
 const OVERLAY_ADVANCED = [
+	["lyrics.overlay.align", DEFAULT_LYRICS_OVERLAY_SETTINGS.align],
+	["lyrics.overlay.showNextLine", DEFAULT_LYRICS_OVERLAY_SETTINGS.showNextLine],
 	["lyrics.overlay.textColor", DEFAULT_LYRICS_OVERLAY_SETTINGS.textColor],
 	["lyrics.overlay.accentColor", DEFAULT_LYRICS_OVERLAY_SETTINGS.accentColor],
 	["lyrics.overlay.nextLineColor", DEFAULT_LYRICS_OVERLAY_SETTINGS.nextLineColor],
@@ -74,108 +76,112 @@ function DesktopLyricsGroup({ lyricsEnabled }: { lyricsEnabled: boolean }) {
 	return (
 		<SettingsGroup
 			title="Desktop lyrics"
-			description="A transparent always-on-top window showing the current line over any app. Drag it anywhere and pull its edges to resize, then lock it so clicks and keys pass straight through to whatever is underneath."
+			description="Shows the current line in a see-through window above all other apps."
+			feature={
+				<SettingsFeature
+					control={
+						<SettingsCheckbox
+							configKey="lyrics.overlay.enabled"
+							icon={<SettingsFeatureIcon icon={RiChatQuoteLine} active={lyricsEnabled && overlayEnabled} />}
+							defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.enabled}
+							disabled={!lyricsEnabled}
+							description="Drag it anywhere and pull its edges to resize."
+						>
+							Show desktop lyrics
+						</SettingsCheckbox>
+					}
+				>
+					<SettingsCheckbox
+						configKey="lyrics.overlay.locked"
+						defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.locked}
+						disabled={controlsDisabled}
+						nested
+						description="Mouse and keyboard go to the app underneath."
+					>
+						Lock position
+					</SettingsCheckbox>
+					<SettingsSelect
+						configKey="lyrics.overlay.lineStyle"
+						defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.lineStyle}
+						disabled={controlsDisabled}
+						nested
+						label="Highlight style"
+						options={LINE_STYLE_OPTIONS}
+					/>
+					<SettingsInput
+						configKey="lyrics.overlay.fontSize"
+						type="number"
+						min={LYRICS_OVERLAY_FONT_SIZE.min}
+						max={LYRICS_OVERLAY_FONT_SIZE.max}
+						defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.fontSize}
+						disabled={controlsDisabled}
+						nested
+						label="Font size (px)"
+					/>
+					<SettingsRow label="Position" description="Move the window back to the bottom of the main screen." nested disabled={controlsDisabled}>
+						<Button type="button" variant="outline" size="sm" disabled={controlsDisabled} onClick={() => resetPosition()}>
+							Reset
+						</Button>
+					</SettingsRow>
+				</SettingsFeature>
+			}
 		>
-			<SettingsCheckbox
-				configKey="lyrics.overlay.enabled"
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.enabled}
-				disabled={!lyricsEnabled}
-				description="Open the floating lyrics window. Also available from the tray icon menu."
-			>
-				Show desktop lyrics
-			</SettingsCheckbox>
-			<SettingsCheckbox
-				configKey="lyrics.overlay.locked"
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.locked}
-				disabled={controlsDisabled}
-				nested
-				description="Click-through and never focused: the mouse and keyboard ignore the window. Unlock here or from the tray menu to move it again."
-			>
-				Lock position (click-through)
-			</SettingsCheckbox>
-			<SettingsSelect
-				configKey="lyrics.overlay.lineStyle"
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.lineStyle}
-				disabled={controlsDisabled}
-				label="Highlight style"
-				description="Same three styles as the in-app Lyrics tab. Text fill needs word/syllable timing; line-only songs fall back to Highlight, or the constant-rate bar."
-				options={LINE_STYLE_OPTIONS}
-			/>
-			<SettingsSelect
-				configKey="lyrics.overlay.align"
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.align}
-				disabled={controlsDisabled}
-				label="Alignment"
-				options={OVERLAY_ALIGN_OPTIONS}
-			/>
-			<SettingsInput
-				configKey="lyrics.overlay.fontSize"
-				type="number"
-				min={LYRICS_OVERLAY_FONT_SIZE.min}
-				max={LYRICS_OVERLAY_FONT_SIZE.max}
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.fontSize}
-				disabled={controlsDisabled}
-				label="Font size (px)"
-			/>
-			<SettingsCheckbox
-				configKey="lyrics.overlay.showNextLine"
-				defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.showNextLine}
-				disabled={controlsDisabled}
-				description="Draw the upcoming line, smaller, under the current one."
-			>
-				Show next line
-			</SettingsCheckbox>
-			<SettingsRow
-				label="Reset position"
-				description="Moves the window back to the bottom of the primary display."
-				disabled={controlsDisabled}
-			>
-				<Button type="button" variant="outline" size="sm" disabled={controlsDisabled} onClick={() => resetPosition()}>
-					Reset
-				</Button>
-			</SettingsRow>
-			<SettingsAdvanced watch={OVERLAY_ADVANCED} summary="Colours and effects">
+			<SettingsAdvanced watch={OVERLAY_ADVANCED} >
+				<SettingsSelect
+					configKey="lyrics.overlay.align"
+					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.align}
+					disabled={controlsDisabled}
+					label="Alignment"
+					options={OVERLAY_ALIGN_OPTIONS}
+				/>
+				<SettingsCheckbox
+					configKey="lyrics.overlay.showNextLine"
+					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.showNextLine}
+					disabled={controlsDisabled}
+					description="Smaller, under the current line."
+				>
+					Show next line
+				</SettingsCheckbox>
 				<SettingsColor
 					configKey="lyrics.overlay.textColor"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.textColor}
 					disabled={controlsDisabled}
 					withOpacity={false}
-					label="Text colour"
+					label="Text color"
 				/>
 				<SettingsColor
 					configKey="lyrics.overlay.accentColor"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.accentColor}
 					disabled={controlsDisabled}
 					withOpacity={false}
-					label="Sung / accent colour"
-					hint="Fill sweep, stepped words, and the whole line in Highlight mode (or Text fill on line-only songs)."
-				/>
+					label="Sung text color"
+									/>
 				<SettingsColor
 					configKey="lyrics.overlay.nextLineColor"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.nextLineColor}
 					disabled={controlsDisabled || !showNextLine}
 					nested
-					label="Next line colour and opacity"
+					label="Next line color"
 				/>
 				<SettingsColor
 					configKey="lyrics.overlay.barBackground"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.barBackground}
 					disabled={controlsDisabled || lineStyle !== "bar"}
 					label="Progress bar background"
-					hint="Unplayed part of the pill behind the current line (Progress bar mode)."
+					hint="Only for the Progress bar style."
 				/>
 				<SettingsColor
 					configKey="lyrics.overlay.barProgressColor"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.barProgressColor}
 					disabled={controlsDisabled || lineStyle !== "bar"}
 					label="Progress bar fill"
-					hint="Played part of the pill."
+					hint="Only for the Progress bar style."
 				/>
 				<SettingsCheckbox
 					configKey="lyrics.overlay.textOutline"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.textOutline}
 					disabled={controlsDisabled}
-					description="Crisp stroke around every glyph so light text stays readable over bright windows."
+					description="Keeps light text readable over bright windows."
 				>
 					Text outline
 				</SettingsCheckbox>
@@ -184,7 +190,7 @@ function DesktopLyricsGroup({ lyricsEnabled }: { lyricsEnabled: boolean }) {
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.outlineColor}
 					disabled={controlsDisabled || !textOutline}
 					nested
-					label="Outline colour"
+					label="Outline color"
 				/>
 				<SettingsInput
 					configKey="lyrics.overlay.outlineWidth"
@@ -201,7 +207,7 @@ function DesktopLyricsGroup({ lyricsEnabled }: { lyricsEnabled: boolean }) {
 					configKey="lyrics.overlay.textShadow"
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.textShadow}
 					disabled={controlsDisabled}
-					description="Soft drop shadow under the glyphs, separate from the outline."
+					description="Soft shadow under the text."
 				>
 					Text shadow
 				</SettingsCheckbox>
@@ -210,7 +216,7 @@ function DesktopLyricsGroup({ lyricsEnabled }: { lyricsEnabled: boolean }) {
 					defaultValue={DEFAULT_LYRICS_OVERLAY_SETTINGS.shadowColor}
 					disabled={controlsDisabled || !textShadow}
 					nested
-					label="Shadow colour"
+					label="Shadow color"
 				/>
 			</SettingsAdvanced>
 		</SettingsGroup>

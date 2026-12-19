@@ -203,14 +203,6 @@ const migrations: Omit<Migration<SettingsStore>, "version">[] = [
 			store.set("lyrics.overlay", readLyricsOverlaySettings(current.overlay));
 		},
 	},
-	{
-		hook(store) {
-			const current = (store.store as SettingsStore)?.lyrics;
-			if (!current) return;
-			// Overlay gained outline / shadow / next-line / bar colours — backfill defaults, keep user values.
-			store.set("lyrics.overlay", readLyricsOverlaySettings(current.overlay));
-		},
-	},
 ];
 
 export default migrations;

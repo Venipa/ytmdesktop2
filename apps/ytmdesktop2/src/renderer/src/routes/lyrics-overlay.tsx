@@ -1,5 +1,5 @@
 import { activeWordIndex, primaryActiveLineIndex } from "@plugins/youtube/lyrics/lrc";
-import { wordProgress } from "@plugins/youtube/lyrics/progress";
+import { redrawKey, wordProgress } from "@plugins/youtube/lyrics/progress";
 import {
 	DEFAULT_LYRICS_OVERLAY_SETTINGS,
 	EMPTY_LYRICS_OVERLAY_SNAPSHOT,
@@ -78,18 +78,24 @@ function useOverlayFeed() {
 	};
 }
 
-/** Local playback time extrapolated from the last clock packet; only animates while playing. */
-function usePlaybackTime(clock: LyricsOverlayClock | null): number {
+/** Local playback time extrapolated from the last clock packet; changes only when the overlay has to redraw. */
+function usePlaybackTime(clock: LyricsOverlayClock | null, lines: LyricsOverlayLine[] | null, lineStyle: LyricsOverlaySettings["lineStyle"]): number {
 	const [timeMs, setTimeMs] = useState(() => Math.round(resolveLyricsOverlayTimeMs(clock, Date.now())));
 	useEffect(() => {
 		let raf = 0;
+		let lastKey: string | null = null;
 		const frame = () => {
-			setTimeMs(Math.round(resolveLyricsOverlayTimeMs(clock, Date.now())));
+			const now = Math.round(resolveLyricsOverlayTimeMs(clock, Date.now()));
+			const key = redrawKey(lines ?? [], now, lineStyle);
+			if (key !== lastKey) {
+				lastKey = key;
+				setTimeMs(now);
+			}
 			if (clock?.playing) raf = requestAnimationFrame(frame);
 		};
 		frame();
 		return () => cancelAnimationFrame(raf);
-	}, [clock]);
+	}, [clock, lines, lineStyle]);
 	return timeMs;
 }
 
@@ -181,7 +187,6 @@ function statusLine(snap: LyricsOverlaySnapshot, lyricsEnabled: boolean, locked:
 function LyricsOverlayPage() {
 	const { overlay, lyricsEnabled } = useOverlaySettings();
 	const { snapshot, clock, locked } = useOverlayFeed();
-	const timeMs = usePlaybackTime(clock);
 	const { mutate: setLocked } = trpc.lyrics.setOverlayLocked.useMutation();
 	const { mutate: setEnabled } = trpc.lyrics.setOverlayEnabled.useMutation();
 	const { mutate: openSettings } = trpc.app.openSettings.useMutation();
@@ -193,6 +198,7 @@ function LyricsOverlayPage() {
 	}, []);
 
 	const lines = lyricsEnabled && snapshot.status === "ready" ? snapshot.lines : null;
+	const timeMs = usePlaybackTime(clock, lines, overlay.lineStyle);
 	const activeIdx = lines ? primaryActiveLineIndex(lines, timeMs) : -1;
 	const active = lines && activeIdx >= 0 ? lines[activeIdx] : null;
 	const next = lines && activeIdx + 1 < lines.length ? lines[activeIdx + 1] : null;

@@ -182,6 +182,8 @@ export default class LyricsProvider extends BaseProvider implements AfterInit, O
 	async openOverlay(): Promise<void> {
 		const win = await this.ensureOverlayWindow();
 		if (win.isDestroyed()) return;
+		// Switched off while the window was still loading
+		if (!this.overlaySettings.enabled) return this.closeOverlay();
 		if (!win.isVisible()) win.showInactive();
 		this.applyOverlayLock(win);
 		this.emitOverlayState();
