@@ -14,8 +14,9 @@ html {
   background-color: #000 !important;
 }
 
-ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:before,
-ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:after {
+ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]):before,
+ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:before,
+ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:after {
   display: none;
 }
 

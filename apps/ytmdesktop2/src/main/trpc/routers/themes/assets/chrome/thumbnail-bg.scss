@@ -1,29 +1,42 @@
-// Thumbnail background: two stacked layers that crossfade when the song changes.
-// track-theme.renderer.ts sets --ytmd-cover and --ytmd-cover-shown on each layer.
+// Thumbnail background. Bottom to top: solid page color (hides Home), two crossfading cover layers, the player.
+// track-theme.renderer.ts sets --ytmd-cover and --ytmd-cover-shown on each cover layer.
 
-ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page {
+ytmusic-player-page.ytmusic-app:not([is-mweb-modernization-enabled]) {
+  // The cover has its own blur and nothing else is visible behind the page.
+  backdrop-filter: none;
+
   &:before,
-  &:after {
-    // Blur reaches past the edges, so a stronger one needs a larger layer.
-    --ytmd-cover-bleed: calc(max(0px, var(--ytmd-thumbnail-blur, 0px) - 16px) * 2);
-
+  .content.ytmusic-player-page:before,
+  .content.ytmusic-player-page:after {
     content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    // Continues under the player bar, which can be see-through.
+    bottom: calc(var(--ytmusic-player-bar-height, 72px) * -1);
+    pointer-events: none;
+  }
+
+  &:before {
+    z-index: -2;
+    background: var(--ytmd-page-color, #000);
+  }
+
+  .content.ytmusic-player-page:before,
+  .content.ytmusic-player-page:after {
+    // Blur fades out towards the edges: make the layer larger, then cut it back to the page.
+    --ytmd-cover-bleed: calc(var(--ytmd-thumbnail-blur, 0px) * 3);
+
+    margin: calc(var(--ytmd-cover-bleed) * -1);
+    clip-path: inset(var(--ytmd-cover-bleed));
     background-image: var(--ytmd-cover, none);
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    filter: saturate(var(--ytmd-thumbnail-saturate, 1)) brightness(var(--ytmd-thumbnail-brightness, 1)) opacity(0.33)
-      blur(var(--ytmd-thumbnail-blur, 0px));
-    mix-blend-mode: exclusion;
-    border-radius: 8px;
-    overflow: hidden;
-    transform: translate3d(0, 0, 1px) scale(1.1);
-    position: absolute;
-    top: calc(-12px - var(--ytmd-cover-bleed));
-    left: calc(var(--ytmusic-guide-width) * -1 - var(--ytmd-cover-bleed));
-    right: calc(var(--ytmusic-guide-width) * -1 - var(--ytmd-cover-bleed));
-    bottom: calc(-20px - var(--ytmd-cover-bleed));
-    z-index: -1;
+    // The page opacity is how much of the page color covers the image.
+    filter: saturate(var(--ytmd-thumbnail-saturate, 1)) brightness(var(--ytmd-thumbnail-brightness, 1))
+      opacity(calc(1 - var(--ytmd-page-opacity, 0.67))) blur(var(--ytmd-thumbnail-blur, 0px));
+    transform: translateZ(0);
     opacity: var(--ytmd-cover-shown, 0);
     // Opacity only, so nothing is repainted. 18 steps need a third of the GPU time of a smooth fade on a 144 Hz screen.
     // Same duration as COVER_FADE_MS.

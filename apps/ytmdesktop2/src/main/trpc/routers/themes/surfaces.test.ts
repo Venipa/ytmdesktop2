@@ -18,6 +18,10 @@ describe("surfaceRules", () => {
 		expect(rules({ thumbnailBlur: "4px" })).toBe("");
 	});
 
+	it("passes the page opacity on to the thumbnail background", () => {
+		expect(rules({ pageOpacity: 30 })).toContain(":root { --ytmd-page-opacity: 0.3; }");
+	});
+
 	it("ignores values that are not a percentage", () => {
 		for (const menuOpacity of [-1, 101, Number.NaN, "50", "1%) } * { display: none"]) expect(rules({ menuOpacity })).toBe("");
 	});
