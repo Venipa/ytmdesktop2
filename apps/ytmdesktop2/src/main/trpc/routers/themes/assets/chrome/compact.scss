@@ -1,0 +1,50 @@
+html:not(.inactive-player) {
+  --ytmusic-player-bar-height: 56px !important;
+}
+
+// The new player bar has fixed heights of its own.
+ytmusic-miniplayer {
+  height: 56px !important;
+
+  .ytmusicTrackInfoThumbnailWrapper {
+    height: 40px;
+  }
+
+  .ytmusicTrackInfoThumbnailWrapper:not(.ytmusicTrackInfoAspect16By9) {
+    width: 40px;
+  }
+
+  .ytmusicPlayerControlsControlButton,
+  .ytmusicPlayerControlsControlButton button {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+
+  .ytmusicPlayerControlsControlButton :is(.ytSpecButtonShapeNextIcon, .ytIconWrapperHost) {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}
+
+ytmusic-player-page {
+  --ytmusic-player-page-vertical-padding: 24px !important;
+}
+
+ytmusic-player-queue-item {
+  --ytmusic-player-queue-item-thumbnail-size: 28px !important;
+  --ytmusic-list-item-height: 38px;
+
+  &:not(:last-child) {
+    margin-bottom: 2px;
+  }
+
+  .byline-wrapper {
+    display: none !important;
+  }
+}
+
+ytmusic-guide-entry-renderer tp-yt-paper-item.ytmusic-guide-entry-renderer {
+  min-height: 36px;
+  height: 36px;
+}

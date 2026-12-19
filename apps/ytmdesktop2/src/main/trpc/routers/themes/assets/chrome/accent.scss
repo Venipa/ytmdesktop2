@@ -31,6 +31,42 @@ ytmusic-player-bar .play-pause-button.ytmusic-player-bar {
   }
 }
 
+// The new player bar draws its progress with YouTube's red and magenta.
+.ytMusicMiniPlayerProgressBar {
+  --yt-sys-color-baseline--static-brand-red: var(--ytmd-accent);
+  --yt-sys-color-baseline--static-magenta: var(--ytmd-accent);
+
+  &::-webkit-slider-thumb {
+    background-color: var(--ytmd-accent) !important;
+  }
+}
+
+// YouTube hardcodes the volume slider's colors, so the track is drawn again.
+.ytMusicMiniPlayerVolumePopup .ytSliderShapeVerticalSlider {
+  &::-webkit-slider-runnable-track {
+    background: linear-gradient(to top, var(--ytmd-accent) var(--yt-slider-shape-gradient-percent), #717171 0) !important;
+  }
+
+  &::-webkit-slider-thumb {
+    background: var(--ytmd-accent) !important;
+  }
+}
+
+ytmusic-miniplayer {
+  :is(.ytmusicPlayerControlsRepeatButton, .ytmusicPlayerControlsShuffleButton, like-button-view-model) button[aria-pressed="true"] {
+    color: var(--ytmd-accent) !important;
+  }
+
+  .ytmusicPlayerControlsPlayPauseButton button {
+    background: var(--ytmd-accent-fill) !important;
+    color: var(--ytmd-on-accent) !important;
+
+    &:hover {
+      background: color-mix(in oklab, var(--ytmd-accent-fill), var(--ytmd-on-accent) 14%) !important;
+    }
+  }
+}
+
 ytmusic-player-queue-item[selected] {
   background: var(--ytmd-accent-fill) !important;
   opacity: 1;

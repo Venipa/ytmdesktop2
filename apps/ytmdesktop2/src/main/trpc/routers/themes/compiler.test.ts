@@ -11,7 +11,7 @@ describe("compileThemeFile", () => {
 		expect(css).toContain("var(--ytmd-surface-opacity, 0.96)");
 	});
 
-	it.each(["black", "compact", "album-tint"])("builds the %s theme on top of Default", async (name) => {
+	it.each(["black", "album-tint"])("builds the %s theme on top of Default", async (name) => {
 		expect(await compileThemeFile(asset(`${name}.scss`))).toContain("#player-bar-background");
 	});
 

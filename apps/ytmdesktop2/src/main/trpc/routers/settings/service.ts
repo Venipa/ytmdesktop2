@@ -93,6 +93,7 @@ const defaultSettings = {
 		selected: "default",
 		customFile: null,
 		watching: false,
+		compact: false,
 		thumbnailBackground: true,
 		thumbnailBlur: null,
 		blur: true,

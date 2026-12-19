@@ -1,6 +1,5 @@
 import albumTintCss from "@main/trpc/routers/themes/assets/album-tint.scss?inline";
 import blackCss from "@main/trpc/routers/themes/assets/black.scss?inline";
-import compactCss from "@main/trpc/routers/themes/assets/compact.scss?inline";
 import defaultThemeCss from "@main/trpc/routers/themes/assets/default.scss?inline";
 import defaultThemeScss from "@main/trpc/routers/themes/assets/default.scss?raw";
 import type { ThemesConfig } from "./types";
@@ -28,7 +27,6 @@ export const BUNDLED_THEMES = {
 		css: defaultThemeCss,
 	},
 	black: { id: "black", name: "Pure black", css: blackCss },
-	compact: { id: "compact", name: "Compact", css: compactCss },
 	"album-tint": { id: "album-tint", name: "Album tint", css: albumTintCss },
 } as const satisfies Record<string, BundledTheme>;
 

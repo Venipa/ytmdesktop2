@@ -149,6 +149,16 @@ button.yt-icon-button>yt-icon {
   }
 }
 
+// YouTube's new player bar. Its buttons keep YouTube's sizes.
+ytmusic-miniplayer .ytmusicTrackInfoThumbnail {
+  border-radius: 8px;
+}
+
+// The same surface as the menus; its shape stays YouTube's.
+.ytMusicMiniPlayerVolumePopup {
+  background-color: rgb(0 0 0 / var(--ytmd-surface-opacity, 0.96)) !important;
+}
+
 .spinner-container.ytmusic-player-bar {
   width: $playerButtonSize + 8px !important;
   height: $playerButtonSize + 8px !important;

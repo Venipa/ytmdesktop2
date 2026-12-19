@@ -163,6 +163,9 @@ function ThemesSettingsPage() {
 				</>
 			}
 		>
+			<SettingsCheckbox configKey="themes.compact" description="Smaller player bar, queue and sidebar rows. Works with any theme.">
+				Compact mode
+			</SettingsCheckbox>
 			<SettingsCheckbox configKey="themes.blur" description="Glass blur on player, bar, and dialogs. Turn off for better performance.">
 				Enable blur
 			</SettingsCheckbox>

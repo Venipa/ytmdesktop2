@@ -43,6 +43,7 @@ ytmusic-player-page.ytmusic-app {
 }
 
 tp-yt-paper-dialog,
-tp-yt-paper-listbox.ytmusic-menu-popup-renderer {
+tp-yt-paper-listbox.ytmusic-menu-popup-renderer,
+.ytMusicMiniPlayerVolumePopup {
   background-color: color-mix(in oklab, var(--ytmd-tint) 22%, #08080a) !important;
 }

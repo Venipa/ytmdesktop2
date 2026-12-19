@@ -16,3 +16,8 @@
     border-radius: 2px;
   }
 }
+
+// The new player bar (an experiment) is solid and lies over the layer that themes, blur and opacity style.
+ytmusic-app-layout > ytmusic-miniplayer.ytmusic-app {
+  background: transparent !important;
+}

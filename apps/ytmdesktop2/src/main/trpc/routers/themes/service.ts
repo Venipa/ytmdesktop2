@@ -5,6 +5,7 @@ import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
 import chromeAccentCss from "@main/trpc/routers/themes/assets/chrome/accent.scss?inline";
 import chromeBlurCss from "@main/trpc/routers/themes/assets/chrome/blur.scss?inline";
+import chromeCompactCss from "@main/trpc/routers/themes/assets/chrome/compact.scss?inline";
 import chromeFixesCss from "@main/trpc/routers/themes/assets/chrome/fixes.scss?inline";
 import chromeScrollbarCss from "@main/trpc/routers/themes/assets/chrome/scrollbar.scss?inline";
 import chromeThumbnailCss from "@main/trpc/routers/themes/assets/chrome/thumbnail-bg.scss?inline";
@@ -124,6 +125,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 			(config.thumbnailBackground ?? true) && chromeThumbnailCss,
 			(config.blur ?? true) && chromeBlurCss,
 			themeCss,
+			config.compact && chromeCompactCss,
 			config.accentEnabled && chromeAccentCss,
 		];
 
@@ -214,7 +216,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		if (!this.settingsBound) {
 			this.settingsBound = true;
 			this.settingsInstance.onSettingChange(
-				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
+				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.compact", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
 				() => void this.onThemesSettingChange(),
 			);
 			this.settingsInstance.onSettingChange(["themes.accent", "themes.pageOpacity", "themes.barOpacity", "themes.menuOpacity", "themes.thumbnailBlur"], () => {

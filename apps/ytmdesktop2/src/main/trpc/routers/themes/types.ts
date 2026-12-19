@@ -1,9 +1,11 @@
 export interface ThemesConfig {
 	enabled: boolean;
 	/** Builtin theme id or "custom" */
-	selected: "default" | "black" | "compact" | "album-tint" | "custom";
+	selected: "default" | "black" | "album-tint" | "custom";
 	customFile: string | null;
 	watching: boolean;
+	/** Smaller player bar, queue and sidebar rows, with any theme. */
+	compact?: boolean;
 	thumbnailBackground?: boolean;
 	/** Blur of the thumbnail background in px; null follows `blur`. */
 	thumbnailBlur?: number | null;

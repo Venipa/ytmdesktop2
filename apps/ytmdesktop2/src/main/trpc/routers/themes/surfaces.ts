@@ -3,7 +3,7 @@ import type { ThemesConfig } from "./types";
 const SURFACES = [
 	{ key: "pageOpacity", selector: "ytmusic-player-page.ytmusic-app", color: "var(--ytmd-page-color, #000)" },
 	{ key: "barOpacity", selector: "#player-bar-background.ytmusic-app-layout", color: "var(--ytmd-bar-color, var(--ytmusic-player-bar-background, #000))" },
-	{ key: "menuOpacity", selector: "tp-yt-paper-dialog, tp-yt-paper-listbox.ytmusic-menu-popup-renderer", color: "var(--ytmd-menu-color, #0f0f0f)" },
+	{ key: "menuOpacity", selector: "tp-yt-paper-dialog, tp-yt-paper-listbox.ytmusic-menu-popup-renderer, .ytMusicMiniPlayerVolumePopup", color: "var(--ytmd-menu-color, #0f0f0f)" },
 ] as const;
 
 /** Rules for the surface opacities (in percent) and cover blur (in px) that are set; the others keep what theme and blur give them. */
