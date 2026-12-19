@@ -3,6 +3,7 @@ import { readActiveVideoId, readLikeStatus } from "./ytm-like-status";
 import {
 	dispatchQueueAddItems,
 	readQueueItems,
+	resolveQueueHost,
 	resolveYtmApp,
 	resolveYtmStore,
 	type YtmStoreLike,
@@ -105,14 +106,22 @@ function isShuffleOn(bar: YtmPlayerBar | null, store: YtmStoreLike | null): bool
 }
 
 export function isRepeatOn(bar: YtmPlayerBar | null, playerApi: PlayerApi): boolean {
-	const mode = String(bar?.getAttribute("repeat-mode") ?? bar?.repeatMode ?? "").toUpperCase();
+	const mode = String(bar?.getAttribute("repeat-mode") ?? bar?.repeatMode ?? resolveYtmStore()?.getState()?.queue?.repeatMode ?? "").toUpperCase();
 	if (mode && mode !== "NONE") return true;
 	return !!playerApi.getLoopVideo?.();
 }
 
+/** One step of the repeat button: off, all, one. Null when neither player bar has it. */
+function repeatStep(bar: YtmPlayerBar | null): (() => void) | null {
+	if (typeof bar?.onRepeatButtonClick === "function") return () => bar.onRepeatButtonClick?.();
+	const button = document.querySelector<HTMLElement>("ytmusic-miniplayer .ytmusicPlayerControlsRepeatButton button");
+	return button ? () => button.click() : null;
+}
+
 function applyRepeatEnabled(bar: YtmPlayerBar | null, playerApi: PlayerApi, on: boolean) {
-	if (typeof bar?.onRepeatButtonClick === "function") {
-		for (let i = 0; i < 3 && isRepeatOn(bar, playerApi) !== on; i++) bar.onRepeatButtonClick();
+	const step = repeatStep(bar);
+	if (step) {
+		for (let i = 0; i < 3 && isRepeatOn(bar, playerApi) !== on; i++) step();
 		return;
 	}
 	playerApi.setLoop?.(on);
@@ -165,10 +174,11 @@ export const trackControls = {
 	},
 	repeat: (playerApi: PlayerApi, loop?: boolean) => {
 		const bar = queryPlayerBar();
+		const step = repeatStep(bar);
 		if (typeof loop === "boolean") {
 			applyRepeatEnabled(bar, playerApi, loop);
-		} else if (typeof bar?.onRepeatButtonClick === "function") {
-			bar.onRepeatButtonClick();
+		} else if (step) {
+			step();
 		} else {
 			applyRepeatEnabled(bar, playerApi, !isRepeatOn(bar, playerApi));
 		}
@@ -179,8 +189,9 @@ export const trackControls = {
 		const bar = queryPlayerBar();
 		const store = resolveYtmStore();
 		const wasOn = isShuffleOn(bar, store);
-		if (typeof bar?.queue?.shuffle === "function") {
-			bar.queue.shuffle();
+		const queue = bar?.queue ?? resolveQueueHost()?.queue;
+		if (typeof queue?.shuffle === "function") {
+			queue.shuffle();
 		} else if (store) {
 			store.dispatch({ type: "SET_SHUFFLE", payload: !wasOn });
 		} else {
@@ -345,7 +356,7 @@ async function queueAddVideo(videoId: string, index: number, store: YtmStoreLike
 
 /** Playlist-only via yt-service-request (XOR playlistId, never with videoId). */
 async function queueAddPlaylist(playlistId: string, index: number, store: YtmStoreLike | null): Promise<void> {
-	const bar = document.querySelector("ytmusic-app-layout>ytmusic-player-bar") as HTMLElement | null;
+	const bar = document.querySelector<HTMLElement>('ytmusic-app-layout>[slot="player-bar"]');
 	if (!bar) throw new Error("player bar not found");
 
 	await new Promise<void>((resolve, reject) => {

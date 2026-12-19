@@ -11,6 +11,7 @@ export type YtmStoreLike = {
 			nextQueueItemId?: number;
 			shuffleEnabled?: boolean;
 			repeatMode?: string;
+			selectedItemIndex?: number;
 			queueContextParams?: string;
 		};
 		likeStatus?: {
@@ -37,6 +38,7 @@ export type YtmAppNetwork = {
 export type YtmQueueHost = {
 	queue?: {
 		continuation?: string;
+		shuffle?: () => void;
 		store?: { store?: unknown };
 	};
 };
@@ -129,6 +131,15 @@ export function resolveYtmStore(): YtmStoreLike | null {
 export function readQueueItems(store: YtmStoreLike | null): unknown[] {
 	const queue = store?.getState?.()?.queue;
 	return [...(queue?.items ?? []), ...(queue?.autoplay ? (queue.automixItems ?? []) : [])];
+}
+
+/** Queue entry of the playing song. The classic bar keeps its own copy; the new one (`ytmusic-miniplayer`) has none, so take the selected queue item. */
+export function readPlayingItem(): Record<string, any> | null {
+	const bar = document.querySelector("ytmusic-player-bar") as { currentItem?: Record<string, any> } | null;
+	if (bar) return bar.currentItem ?? null;
+	const store = resolveYtmStore();
+	const index = store?.getState()?.queue?.selectedItemIndex ?? -1;
+	return (readQueueItems(store)[index] as Record<string, any> | undefined) ?? null;
 }
 
 export function resolveYtmApp(): YtmAppNetwork | null {

@@ -4,6 +4,7 @@ import { isRepeatOn, queryPlayerBar } from "./api-controls.cmds";
 import { getPagePlayerApi } from "./world0/context";
 import type { RendererPluginRegistration } from "./world0/types";
 import { readCounterpartVideoId } from "./ytm-counterpart";
+import { readPlayingItem } from "./ytm-store";
 
 type PlayerEventTarget = {
 	addEventListener?: (event: string, handler: (...args: never[]) => void) => void;
@@ -47,8 +48,7 @@ type BylineRun = YtmBylineRun & {
 };
 
 function readBylineRuns(videoId: string): BylineRun[] | undefined {
-	const bar = document.querySelector("ytmusic-app-layout>ytmusic-player-bar") as { currentItem?: Record<string, any> } | null;
-	return bylineRunsForVideo<BylineRun>(bar?.currentItem, videoId);
+	return bylineRunsForVideo<BylineRun>(readPlayingItem(), videoId);
 }
 
 function readArtists(videoId: string): string[] {

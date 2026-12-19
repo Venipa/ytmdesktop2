@@ -1,4 +1,5 @@
 import { rendererVideoId } from "@shared/ytm/byline";
+import { readPlayingItem } from "./ytm-store";
 
 function counterpartFromWrapper(wrapper: unknown, activeVideoId: string): string | null {
 	if (!wrapper || typeof wrapper !== "object") return null;
@@ -21,10 +22,7 @@ function counterpartFromWrapper(wrapper: unknown, activeVideoId: string): string
 /** The other half of a song / music video pair, when YouTube Music has one. */
 export function readCounterpartVideoId(activeVideoId: string): string | null {
 	try {
-		const bar = document.querySelector("ytmusic-app-layout>ytmusic-player-bar") as {
-			currentItem?: Record<string, unknown>;
-		} | null;
-		const currentItem = bar?.currentItem;
+		const currentItem = readPlayingItem();
 		if (currentItem) {
 			const fromWrapper = counterpartFromWrapper(currentItem, activeVideoId);
 			if (fromWrapper) return fromWrapper;
