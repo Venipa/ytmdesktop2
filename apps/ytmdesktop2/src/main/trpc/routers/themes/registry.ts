@@ -1,11 +1,11 @@
+import defaultThemeCss from "@main/trpc/routers/themes/assets/default.scss?inline";
 import defaultThemeScss from "@main/trpc/routers/themes/assets/default.scss?raw";
 import type { ThemesConfig } from "./types";
 
 export interface BundledTheme {
 	id: string;
 	name: string;
-	source: string;
-	kind: "scss";
+	css: string;
 }
 
 export interface ThemeListItem {
@@ -22,8 +22,7 @@ export const BUNDLED_THEMES = {
 	default: {
 		id: "default",
 		name: "Default",
-		source: defaultThemeScss,
-		kind: "scss" as const,
+		css: defaultThemeCss,
 	},
 } as const satisfies Record<string, BundledTheme>;
 
@@ -48,7 +47,7 @@ export function resolveActiveSource(config: ThemesConfig): ResolvedThemeSource |
 
 	const bundled = BUNDLED_THEMES[config.selected as keyof typeof BUNDLED_THEMES];
 	if (!bundled) return null;
-	return { type: "string", id: bundled.id, value: bundled.source };
+	return { type: "string", id: bundled.id, value: bundled.css };
 }
 
 export { defaultThemeScss };

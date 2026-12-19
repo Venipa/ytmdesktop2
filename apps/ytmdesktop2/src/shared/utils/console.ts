@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-
 /** Off is never emitted; only used to silence Logger.level. */
 export enum LogLevel {
 	Off = 0,
@@ -38,6 +36,11 @@ export function formatLogArgs(objects: unknown[]): string {
 		.join(" ");
 }
 
+/** Local time as HH:mm:ss.SSS. */
+export function logTime(date: Date): string {
+	return `${date.toTimeString().slice(0, 8)}.${String(date.getMilliseconds()).padStart(3, "0")}`;
+}
+
 export class Logger {
 	static level = LogLevel.Debug;
 	static outputs: LogOutput[] = [];
@@ -71,7 +74,7 @@ export class Logger {
 
 	private emit(func: (...args: unknown[]) => void, level: LogLevel, objects: unknown[]) {
 		if (level > Logger.level) return;
-		const prefix = this.source ? `${format(new Date(), "HH:mm:ss'.'SSS")} [${this.source}]` : null;
+		const prefix = this.source ? `${logTime(new Date())} [${this.source}]` : null;
 		func(...(prefix ? [prefix, ...objects] : objects));
 		for (const output of Logger.outputs) {
 			output(this.source, level, objects);

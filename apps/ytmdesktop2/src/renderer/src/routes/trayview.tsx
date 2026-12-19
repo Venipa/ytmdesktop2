@@ -339,8 +339,11 @@ function TrayViewPage() {
 		};
 	}, []);
 
+	// Throttling is off for this window, so a hidden tray would keep painting the equalizer and the progress bar transition.
+	const [shown, setShown] = useState(true);
 	trpc.trayView.onState.useSubscription(undefined, {
 		onData: (state) => {
+			if (typeof state?.active === "boolean") setShown(state.active);
 			if (typeof state?.pinned === "boolean") utils.trayView.pinned.setData(undefined, state.pinned);
 		},
 	});
@@ -642,7 +645,7 @@ function TrayViewPage() {
 							>
 								{/* Played */}
 								<div
-									className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-100 ease-out"
+									className={cn("absolute inset-y-0 left-0 rounded-full bg-accent", shown && "transition-[width] duration-100 ease-out")}
 									style={{
 										width: `${time?.pct ?? 0}%`,
 										...(displayAccent ? { backgroundColor: displayAccent } : {}),
@@ -753,7 +756,7 @@ function TrayViewPage() {
 					currentVideoId={track?.video?.videoId}
 					counterpartVideoId={track?.meta?.counterpartVideoId}
 					accent={displayAccent}
-					playing={playing}
+					playing={playing && shown}
 				/>
 			) : null}
 		</div>

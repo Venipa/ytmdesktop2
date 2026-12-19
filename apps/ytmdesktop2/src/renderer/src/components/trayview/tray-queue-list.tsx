@@ -1,5 +1,5 @@
 import { toAppThumbUrl } from "@shared/media/appThumbUrl";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
@@ -59,7 +59,8 @@ type TrayQueueListProps = {
 	playing: boolean;
 };
 
-export function TrayQueueList({ currentVideoId, counterpartVideoId, accent, playing }: TrayQueueListProps) {
+/** Memoized: the tray page re-renders on every playback tick. */
+export const TrayQueueList = memo(function TrayQueueList({ currentVideoId, counterpartVideoId, accent, playing }: TrayQueueListProps) {
 	const utils = trpc.useUtils();
 	const { data, refetch, isFetching, isError } = trpc.navigation.queueList.useQuery(undefined, {
 		refetchOnWindowFocus: false,
@@ -176,7 +177,7 @@ export function TrayQueueList({ currentVideoId, counterpartVideoId, accent, play
 										>
 											<span className="relative size-7 shrink-0">
 												{thumb ? (
-													<img src={thumb} alt="" className="size-7 rounded object-cover" />
+													<img src={thumb} alt="" loading="lazy" className="size-7 rounded object-cover" />
 												) : (
 													<span className="block size-7 rounded bg-muted/80" />
 												)}
@@ -210,4 +211,4 @@ export function TrayQueueList({ currentVideoId, counterpartVideoId, accent, play
 			</div>
 		</div>
 	);
-}
+});

@@ -1,9 +1,9 @@
 import { AfterInit, BaseProvider } from "@main/core/baseProvider";
 import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
-import chromeBlurScss from "@main/trpc/routers/themes/assets/chrome/blur.scss?raw";
-import chromeScrollbarScss from "@main/trpc/routers/themes/assets/chrome/scrollbar.scss?raw";
-import chromeThumbnailScss from "@main/trpc/routers/themes/assets/chrome/thumbnail-bg.scss?raw";
+import chromeBlurCss from "@main/trpc/routers/themes/assets/chrome/blur.scss?inline";
+import chromeScrollbarCss from "@main/trpc/routers/themes/assets/chrome/scrollbar.scss?inline";
+import chromeThumbnailCss from "@main/trpc/routers/themes/assets/chrome/thumbnail-bg.scss?inline";
 import type { App } from "electron";
 import fs from "fs";
 import { debounce } from "lodash-es";
@@ -20,9 +20,6 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 	private fileWatcher: fs.FSWatcher | null = null;
 	private readonly compiler = new ThemeCompiler();
 	private injector: CssInjector | null = null;
-	private chromeCss: string | null = null;
-	private thumbnailCss: string | null = null;
-	private blurCss: string | null = null;
 	private readonly DEBOUNCE_DELAY = 1000;
 	private reapplyChain: Promise<void> = Promise.resolve();
 
@@ -61,18 +58,6 @@ private boundWebContentsId: number | null = null;
 			this.boundWebContentsId = webContents.id;
 		}
 		return this.injector;
-	}
-
-	private async ensureChromeCompiled(): Promise<void> {
-		if (!this.chromeCss) {
-			this.chromeCss = await this.compiler.compileString(chromeScrollbarScss, "chrome:scrollbar");
-		}
-		if (!this.thumbnailCss) {
-			this.thumbnailCss = await this.compiler.compileString(chromeThumbnailScss, "chrome:thumbnail");
-		}
-		if (!this.blurCss) {
-			this.blurCss = await this.compiler.compileString(chromeBlurScss, "chrome:blur");
-		}
 	}
 
 	private closeWatcher(): void {
@@ -136,7 +121,7 @@ private boundWebContentsId: number | null = null;
 
 		const css =
 			source.type === "string"
-				? await this.compiler.compileString(source.value, `theme:${source.id}`, bypassCache)
+				? source.value
 				: await this.compiler.compileFile(source.value, bypassCache);
 
 		if (!css) return false;
@@ -160,18 +145,17 @@ private boundWebContentsId: number | null = null;
 				const injector = this.getInjector();
 				if (!injector) return;
 
-				await this.ensureChromeCompiled();
-				if (this.chromeCss) await injector.inject("chrome", this.chromeCss);
+				await injector.inject("chrome", chromeScrollbarCss);
 
 				const config = this.getConfig();
 				const thumbnailOn = config.thumbnailBackground ?? true;
-				if (thumbnailOn && this.thumbnailCss) {
-					await injector.inject("thumbnail", this.thumbnailCss);
+				if (thumbnailOn) {
+					await injector.inject("thumbnail", chromeThumbnailCss);
 				}
 
 				const blurOn = config.blur ?? true;
-				if (blurOn && this.blurCss) {
-					await injector.inject("blur", this.blurCss);
+				if (blurOn) {
+					await injector.inject("blur", chromeBlurCss);
 				}
 
 				if (config.enabled) await this.updateTheme();
@@ -182,8 +166,7 @@ private boundWebContentsId: number | null = null;
 	private async applyThumbnail(enabled: boolean): Promise<void> {
 		const injector = this.getInjector();
 		if (!injector) return;
-		await this.ensureChromeCompiled();
-		if (enabled && this.thumbnailCss) await injector.inject("thumbnail", this.thumbnailCss);
+		if (enabled) await injector.inject("thumbnail", chromeThumbnailCss);
 		else await injector.clear("thumbnail");
 		// Blur softens thumbnail ::before — re-inject after so filter wins cascade.
 		const blurOn = this.getConfig().blur ?? true;
@@ -193,8 +176,7 @@ private boundWebContentsId: number | null = null;
 	private async applyBlur(enabled: boolean): Promise<void> {
 		const injector = this.getInjector();
 		if (!injector) return;
-		await this.ensureChromeCompiled();
-		if (enabled && this.blurCss) await injector.inject("blur", this.blurCss);
+		if (enabled) await injector.inject("blur", chromeBlurCss);
 		else await injector.clear("blur");
 	}
 
@@ -253,8 +235,6 @@ private boundWebContentsId: number | null = null;
 	}
 
 	async AfterInit() {
-		await this.ensureChromeCompiled();
-
 		this.settingsInstance.onSettingChange(
 			["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur"],
 			(value, prev, key) => void this.onThemesSettingChange(value, prev, key),

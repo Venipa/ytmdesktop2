@@ -1,9 +1,9 @@
 import { applyYoutubeZoom, bindYoutubeWebContents, TOOLBAR_HEIGHT } from "@main/domain/uiZoom";
-import { getLifecycleContext } from "@main/lifecycle";
-import { chromecastArgvFor, CHROMECAST_SETTING_KEY } from "@shared/chromecast/flag";
 import { defaultUrl, isDevelopment, isProdDebug, isProduction } from "@main/infra/devUtils";
 import { toChromeUserAgent } from "@main/infra/userAgent";
 import { serverMain } from "@main/ipc/serverEvents";
+import { getLifecycleContext } from "@main/lifecycle";
+import { CHROMECAST_SETTING_KEY, chromecastArgvFor } from "@shared/chromecast/flag";
 import { logger } from "@shared/utils/console";
 import translations from "@translations/index";
 import { app, BrowserWindow, BrowserWindowConstructorOptions, WebContentsView } from "electron";
@@ -14,6 +14,7 @@ import { createWindowContext } from "./mappedWindow";
 import { createApiView, createView, googleLoginPopup } from "./view";
 import { pushWindowStates } from "./webContentUtils";
 import { getBoundsWithScaleFactor, wrapWindowHandler } from "./windowUtils";
+
 function isChromecastSettingEnabled(): boolean {
 	try {
 		const settings = getLifecycleContext().getProvider("settings") as { get?: (key: string, fallback?: boolean) => boolean };
@@ -50,6 +51,7 @@ export class WindowManager {
 	private mainWindow: BrowserWindow | null = null;
 	private views: WindowViews | null = null;
 	private loadingView: WebContentsView | null = null;
+	private youtubeLoad: Promise<void> | null = null;
 	private isGoogleLoginProcessing = false;
 	private userAgentResolved: string | null = null;
 
@@ -121,12 +123,25 @@ export class WindowManager {
 	private async setupViews() {
 		if (!this.mainWindow) return;
 
-		this.loadingView = await this.createLoadingView();
-		this.views = {
-			youtubeView: await this.createYoutubeView(),
-			toolbarView: await this.createToolbarView(),
-		};
-		this.setupViewEvents();
+		// On macOS the window can be recreated: load events must not touch the old window's views.
+		this.loadingView = null;
+		this.views = null;
+
+		// Start the slow YouTube Music navigation first; the two local views load beside it.
+		const youtubeView = await this.createYoutubeView();
+		const localViews = this.createLocalViews(youtubeView);
+		this.setupViewEvents(localViews);
+		serverMain.emit("app.loadStart");
+		this.youtubeLoad = youtubeView.webContents.loadURL(defaultUrl);
+		this.youtubeLoad.catch(() => {}); // rejection is handled where initializeWindowState awaits it
+		await localViews;
+	}
+
+	private async createLocalViews(youtubeView: WebContentsView) {
+		const loading = this.createLoadingView();
+		const [loadingView, toolbarView] = await Promise.all([loading, this.createToolbarView(loading)]);
+		this.loadingView = loadingView;
+		this.views = { youtubeView, toolbarView };
 	}
 
 	private async createLoadingView() {
@@ -176,14 +191,15 @@ export class WindowManager {
 		);
 	}
 
-	private async createToolbarView() {
+	private async createToolbarView(loading: Promise<WebContentsView>) {
 		return await createApiView(
 			"/youtube/toolbar",
-			(view) => {
+			async (view) => {
+				const loadingView = await loading;
 				if (!this.mainWindow) return;
 
 				this.mainWindow.contentView.addChildView(view);
-				this.mainWindow.contentView.addChildView(this.loadingView!);
+				this.mainWindow.contentView.addChildView(loadingView);
 				const [width] = this.mainWindow.getSize();
 				view.setBounds({
 					height: TOOLBAR_HEIGHT,
@@ -269,7 +285,7 @@ export class WindowManager {
 	get youtubeReady() {
 		return this._youtubeReady;
 	}
-	private setupViewEvents() {
+	private setupViewEvents(viewsReady: Promise<void>) {
 		const handleLoadEnd = () => {
 			if (!this.mainWindow || !this.loadingView || !this.views) return;
 			this.mainWindow.contentView.removeChildView(this.loadingView);
@@ -285,7 +301,8 @@ export class WindowManager {
 			this._youtubeReady = false;
 		}, 100);
 
-		serverMain.on("app.loadEnd", handleLoadEnd);
+		// The page can finish before the local views do; its loadEnd must still remove the loading view.
+		serverMain.on("app.loadEnd", () => void viewsReady.then(handleLoadEnd));
 		serverMain.on("app.loadStart", handleLoadStart);
 	}
 	private fromMaximized = false;
@@ -337,10 +354,9 @@ export class WindowManager {
 		}
 
 		// callWindowListeners(this.mainWindow, "will-resize", state);
-		serverMain.emit("app.loadStart");
 		logger.debug("windowState", this.mainWindow.getBounds());
 
-		await this.views.youtubeView.webContents.loadURL(defaultUrl).then(() => {
+		await this.youtubeLoad?.then(() => {
 			if (isDevelopment || isProdDebug) {
 				this.views!.youtubeView.webContents.openDevTools({ mode: "detach" });
 			}

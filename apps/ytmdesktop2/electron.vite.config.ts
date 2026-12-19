@@ -1,5 +1,5 @@
-import tailwindcss from "@tailwindcss/vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react-swc";
 import { defineConfig } from "electron-vite";
@@ -169,6 +169,8 @@ export default defineConfig({
 		plugins: [generateServiceTypesPlugin(), sentryUploadPlugin()],
 		build: {
 			sourcemap: sentrySourcemap,
+			// theme scss is inlined as css; keep sass output as written
+			cssMinify: false,
 			externalizeDeps: { exclude: [...externalizedEsmDeps, ...bundleIntoMain] },
 			rollupOptions: {
 				input: {
@@ -215,6 +217,7 @@ export default defineConfig({
 		},
 		build: {
 			sourcemap: sentrySourcemap,
+			minify: "esbuild",
 		},
 		plugins: [
 			ytmdSidecarWatchPlugin(),

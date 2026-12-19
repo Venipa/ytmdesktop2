@@ -1,7 +1,6 @@
 import { createLogger } from "@shared/utils/console";
 import fs from "fs";
 import path from "path";
-import { compileAsync, compileStringAsync } from "sass";
 
 interface CacheEntry {
 	css: string;
@@ -15,21 +14,6 @@ export class ThemeCompiler {
 
 	clear(): void {
 		this.cache.clear();
-	}
-
-	async compileString(source: string, cacheKey: string, bypassCache = false): Promise<string | null> {
-		if (!bypassCache) {
-			const cached = this.cache.get(cacheKey);
-			if (cached) return cached.css;
-		}
-		try {
-			const result = await compileStringAsync(source);
-			this.cache.set(cacheKey, { css: result.css });
-			return result.css;
-		} catch (error: any) {
-			logger.error(`Failed to compile string [${cacheKey}]: ${error?.message || "Unknown error"}`);
-			return null;
-		}
 	}
 
 	async compileFile(filePath: string, bypassCache = false): Promise<string | null> {
@@ -54,6 +38,8 @@ export class ThemeCompiler {
 			if (ext === ".css") {
 				css = fs.readFileSync(filePath, "utf8");
 			} else if (ext === ".scss" || ext === ".sass") {
+				// sass is slow to load and only custom themes need it
+				const { compileAsync } = await import("sass");
 				css = (await compileAsync(filePath)).css;
 			} else {
 				logger.error(`Unsupported theme file extension: ${ext}`);

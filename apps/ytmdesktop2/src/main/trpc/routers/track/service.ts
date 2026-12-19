@@ -22,7 +22,6 @@ import { createLogger } from "@shared/utils/console";
 import { observable } from "@trpc/server/observable";
 import { ipcMain } from "electron";
 import { clamp, clone, debounce } from "lodash-es";
-import { Vibrant } from "node-vibrant/node";
 import { firstBy } from "thenby";
 
 export type TrackState = {
@@ -1120,8 +1119,11 @@ export class TrackService {
 
 		const color = await thumbnailCache
 			.getBuffer(thumbnailUrl)
-			.then((file) => (file ? Vibrant.from(file) : null))
-			.then((clr) => clr?.getPalette() ?? null)
+			.then(async (file) => {
+				if (!file) return null;
+				const { Vibrant } = await import("node-vibrant/node");
+				return Vibrant.from(file).getPalette();
+			})
 			.then((clr) => clr?.Vibrant?.hex ?? null)
 			.catch((err) => {
 				this.logger.error("Error extracting accent color:", err);
