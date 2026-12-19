@@ -1,13 +1,20 @@
-import { RiPaletteLine } from "@remixicon/react";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { RiAddLine, RiAlbumLine, RiDropLine, RiPaletteLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
 import { SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
 import { SettingsInput } from "@/components/settings-input";
 import { SettingsSelect } from "@/components/settings-select";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ColorPicker } from "@/components/ui/color-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSettingsState } from "@/hooks/use-settings";
+import { useTrack } from "@/hooks/use-track";
 import { trpc } from "@/lib/trpc";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_settings/appearance/themes")({
 	component: ThemesSettingsPage,
@@ -15,6 +22,7 @@ export const Route = createFileRoute("/_settings/appearance/themes")({
 
 function ThemesSettingsPage() {
 	const [enabled, , { isPending: enabledPending }] = useSettingsState("themes.enabled", false);
+	const [accentEnabled] = useSettingsState("themes.accentEnabled", false);
 	const [selected, , { isPending: selectedPending }] = useSettingsState("themes.selected", "default");
 	const [customFile, , { isPending: pathPending }] = useSettingsState("themes.customFile", "");
 	const { data: themes } = trpc.themes.list.useQuery();
@@ -38,55 +46,56 @@ function ThemesSettingsPage() {
 			title="Themes"
 			description="Pick a bundled theme or inject your own SCSS/CSS into YouTube Music."
 			feature={
-				<SettingsFeature
-					control={
-						<SettingsCheckbox configKey="themes.enabled" icon={<SettingsFeatureIcon icon={RiPaletteLine} active={enabled} />}>
-							Enable themes
-						</SettingsCheckbox>
-					}
-				>
-					<SettingsSelect
-						configKey="themes.selected"
-						label="Theme"
-						defaultValue="default"
-						nested
-						disabled={themeLocked}
-						options={themeOptions}
-					/>
-					{isCustom && !selectedPending && (
-						<>
-							<SettingsCheckbox
-								configKey="themes.watching"
-								nested
-								disabled={themeLocked}
-								description="Recompile and inject when the file changes on disk."
-							>
-								Update on changes
+				<>
+					<SettingsFeature
+						control={
+							<SettingsCheckbox configKey="themes.enabled" icon={<SettingsFeatureIcon icon={RiPaletteLine} active={enabled} />}>
+								Enable themes
 							</SettingsCheckbox>
-							<SettingsInput
-								configKey="themes.customFile"
-								type="file"
-								accept=".scss,.sass,.css"
-								label="Custom theme file"
-								nested
-								disabled={themeLocked}
-								hint={
-									<div className="flex justify-end gap-2">
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											disabled={themeLocked || pathPending || !customFile}
-											onClick={() => {
-												if (customFile) void openFile(customFile);
-											}}
-										>
-											Open file
-										</Button>
-									</div>
-								}
-							/>
-						</>
+						}
+					>
+						<SettingsSelect
+							configKey="themes.selected"
+							label="Theme"
+							defaultValue="default"
+							nested
+							disabled={themeLocked}
+							options={themeOptions}
+						/>
+						{isCustom && !selectedPending && (
+							<>
+								<SettingsCheckbox
+									configKey="themes.watching"
+									nested
+									disabled={themeLocked}
+									description="Recompile and inject when the file changes on disk."
+								>
+									Update on changes
+								</SettingsCheckbox>
+								<SettingsInput
+									configKey="themes.customFile"
+									type="file"
+									accept=".scss,.sass,.css"
+									label="Custom theme file"
+									nested
+									disabled={themeLocked}
+									hint={
+										<div className="flex justify-end gap-2">
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												disabled={themeLocked || pathPending || !customFile}
+												onClick={() => {
+													if (customFile) void openFile(customFile);
+												}}
+											>
+												Open file
+											</Button>
+										</div>
+									}
+								/>
+							</>
 					)}
 					<SettingsRow label="Reload theme" description="Recompile and inject the selected theme now." nested disabled={themeLocked}>
 						<Button type="button" size="sm" variant="outline" disabled={themeLocked || pathPending || reload.isLoading} onClick={() => reload.mutate()}>
@@ -94,12 +103,92 @@ function ThemesSettingsPage() {
 						</Button>
 					</SettingsRow>
 				</SettingsFeature>
+				<SettingsFeature
+					control={
+						<SettingsCheckbox
+							configKey="themes.accentEnabled"
+							icon={<SettingsFeatureIcon icon={RiDropLine} active={accentEnabled} />}
+							description="Colors the player controls and the current song."
+						>
+							Accent color
+						</SettingsCheckbox>
+					}
+				>
+					<AccentColorRow disabled={!accentEnabled} />
+				</SettingsFeature>
+				</>
 			}
 		>
 			<SettingsCheckbox configKey="themes.thumbnailBackground">Enable thumbnail background</SettingsCheckbox>
 			<SettingsCheckbox configKey="themes.blur" description="Glass blur on player, bar, and dialogs. Turn off for better performance.">
 				Enable blur
 			</SettingsCheckbox>
+			<SettingsCheckbox configKey="themes.titleBarCover" description="Shows the blurred cover instead of the theme color.">
+				Album cover in title bar <Badge variant="secondary">Experimental</Badge>
+			</SettingsCheckbox>
 		</SettingsGroup>
+	);
+}
+
+const ACCENT_PRESETS = [
+	{ value: "#ff0033", name: "Red" },
+	{ value: "#c084fc", name: "Purple" },
+	{ value: "#546fc3", name: "Blue" },
+	{ value: "#22c1a4", name: "Teal" },
+	{ value: "#f5a524", name: "Orange" },
+	{ value: "#ffffff", name: "White" },
+];
+
+// Rings, not outlines: globals.css removes outlines app-wide.
+const swatchClass =
+	"relative flex size-5 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full ring-offset-2 ring-offset-card inset-ring inset-ring-foreground/20 transition-[scale,box-shadow] duration-150 ease-out hover:ring-2 hover:ring-foreground/40 active:scale-90 data-checked:ring-2 data-checked:ring-foreground data-disabled:pointer-events-none";
+
+function AccentColorRow({ disabled }: { disabled: boolean }) {
+	const [accent, setAccent, { isPending }] = useSettingsState("themes.accent", "cover", { debounce: 50 });
+	const cover = useTrack()?.video?.thumbnail?.thumbnails?.[0]?.url;
+	const isCustom = accent !== "cover" && !ACCENT_PRESETS.some((preset) => preset.value === accent);
+	const locked = disabled || isPending;
+
+	return (
+		<SettingsRow label="Color" nested disabled={locked}>
+			<div className="flex items-center gap-2">
+				<RadioGroup
+					aria-label="Accent color"
+					value={accent}
+					disabled={locked}
+					onValueChange={(value) => setAccent(String(value))}
+					className="flex items-center gap-2"
+				>
+					<Radio.Root value="cover" aria-label="Album cover" title="Album cover" className={cn(swatchClass, "bg-secondary focus-visible:ring-2 focus-visible:ring-ring")}>
+						{cover ? <img src={cover} alt="" className="size-full object-cover" /> : <RiAlbumLine className="size-3" />}
+					</Radio.Root>
+					{ACCENT_PRESETS.map(({ value, name }) => (
+						<Radio.Root
+							key={value}
+							value={value}
+							aria-label={name}
+							title={name}
+							className={cn(swatchClass, "focus-visible:ring-2 focus-visible:ring-ring")}
+							style={{ backgroundColor: value }}
+						/>
+					))}
+				</RadioGroup>
+				<Popover>
+					<PopoverTrigger
+						disabled={locked}
+						aria-label="Custom color"
+						title="Custom color"
+						data-checked={isCustom || undefined}
+						className={cn(swatchClass, "bg-secondary focus-visible:ring-2 focus-visible:ring-ring")}
+						style={isCustom ? { backgroundColor: accent } : undefined}
+					>
+						{isCustom ? null : <RiAddLine className="size-3" />}
+					</PopoverTrigger>
+					<PopoverContent align="end" sideOffset={8} className="w-56 rounded-xl p-2.5">
+						<ColorPicker defaultValue={accent === "cover" ? "#c084fc" : accent} onValueChange={setAccent} />
+					</PopoverContent>
+				</Popover>
+			</div>
+		</SettingsRow>
 	);
 }

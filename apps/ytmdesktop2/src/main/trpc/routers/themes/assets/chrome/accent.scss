@@ -1,0 +1,43 @@
+// Accent colour; the --ytmd-*accent* variables come from accent.ts. Loads last, so it also colours custom themes.
+
+#progress-bar.ytmusic-player-bar #primaryProgress.tp-yt-paper-progress {
+  background: var(--ytmd-accent) !important;
+}
+
+ytmusic-player-page #selectionBar.tp-yt-paper-tabs {
+  border-color: var(--ytmd-accent) !important;
+}
+
+ytmusic-player-bar ytmusic-like-button-renderer[like-status="LIKE"] .like button,
+ytmusic-player-bar ytmusic-like-button-renderer[like-status="LIKE"] .like svg,
+ytmusic-player-bar:is([repeat-mode="ALL"], [repeat-mode="ONE"]) .repeat.ytmusic-player-bar,
+ytmusic-player-bar:is([repeat-mode="ALL"], [repeat-mode="ONE"]) .repeat svg {
+  color: var(--ytmd-accent) !important;
+}
+
+ytmusic-player-bar .play-pause-button.ytmusic-player-bar {
+  background: var(--ytmd-accent-fill);
+  border-radius: 50%;
+
+  // YouTube's own hover puts a grey circle over the color.
+  &:hover {
+    background: color-mix(in oklab, var(--ytmd-accent-fill), var(--ytmd-on-accent) 14%) !important;
+  }
+
+  yt-icon,
+  svg {
+    color: var(--ytmd-on-accent) !important;
+    fill: var(--ytmd-on-accent) !important;
+  }
+}
+
+ytmusic-player-queue-item[selected] {
+  background: var(--ytmd-accent-fill) !important;
+  opacity: 1;
+
+  .song-title,
+  .byline,
+  .duration {
+    color: var(--ytmd-on-accent) !important;
+  }
+}

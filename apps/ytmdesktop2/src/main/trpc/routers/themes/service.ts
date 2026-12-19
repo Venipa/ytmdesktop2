@@ -2,6 +2,7 @@ import { AfterInit, BaseProvider } from "@main/core/baseProvider";
 import { emitAppToast } from "@main/lib/appToast";
 import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
+import chromeAccentCss from "@main/trpc/routers/themes/assets/chrome/accent.scss?inline";
 import chromeBlurCss from "@main/trpc/routers/themes/assets/chrome/blur.scss?inline";
 import chromeScrollbarCss from "@main/trpc/routers/themes/assets/chrome/scrollbar.scss?inline";
 import chromeThumbnailCss from "@main/trpc/routers/themes/assets/chrome/thumbnail-bg.scss?inline";
@@ -9,6 +10,8 @@ import type { App } from "electron";
 import fs from "fs";
 import { debounce } from "lodash-es";
 import path from "path";
+import { BehaviorSubject } from "rxjs";
+import { accentVariables } from "./accent";
 import { compileThemeFile } from "./compiler";
 import { defaultThemeScss, resolveActiveSource } from "./registry";
 import type { ThemesConfig } from "./types";
@@ -20,6 +23,9 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 	private settingsBound = false;
 	private insertedCss: string[] = [];
 	private customCss = "";
+	private accentKey: string | null = null;
+	/** Color of YouTube's own top bar; empty until a YouTube Music page is open. */
+	readonly titleBarColor = new BehaviorSubject("");
 	private applyChain: Promise<void> = Promise.resolve();
 
 	get settingsInstance(): SettingsProvider {
@@ -76,7 +82,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 	}
 
 	/**
-	 * Insert every enabled layer in one fixed order, theme last, then drop the previous ones.
+	 * Insert every enabled layer in one fixed order, theme and accent last, then drop the previous ones.
 	 * Runs one at a time; overlapping runs would leave styles behind that can't be removed.
 	 */
 	apply(): Promise<void> {
@@ -107,6 +113,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 			(config.thumbnailBackground ?? true) && chromeThumbnailCss,
 			(config.blur ?? true) && chromeBlurCss,
 			themeCss,
+			config.accentEnabled && chromeAccentCss,
 		];
 
 		const previous = this.insertedCss;
@@ -116,8 +123,37 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		}
 		// Keys from before a page reload no longer exist; removing them is harmless.
 		for (const key of previous) await webContents.removeInsertedCSS(key).catch(() => undefined);
+		await this.insertAccentColor();
+		await this.updateTitleBarColor();
 		if (failure) throw failure;
 		this.logger.debug(`Applied styles, theme: ${source?.id ?? "none"}`);
+	}
+
+	/** Swaps only the colour, so dragging in the colour picker doesn't rebuild the whole theme. */
+	private async insertAccentColor(): Promise<void> {
+		const webContents = this.windowContext?.views?.youtubeView?.webContents;
+		if (!webContents || webContents.isDestroyed()) return;
+
+		const { accentEnabled, accent } = this.getConfig();
+		const previous = this.accentKey;
+		this.accentKey = accentEnabled ? await webContents.insertCSS(accentVariables(accent)) : null;
+		if (previous) await webContents.removeInsertedCSS(previous).catch(() => undefined);
+	}
+
+	/** Reads the color from the page, so the title bar also matches custom themes. Call after anything that changes it. */
+	async updateTitleBarColor(): Promise<void> {
+		const webContents = this.windowContext?.views?.youtubeView?.webContents;
+		if (!webContents || webContents.isDestroyed()) return;
+		try {
+			this.titleBarColor.next(
+				await webContents.executeJavaScript(`(() => {
+					const nav = document.querySelector("#nav-bar-background");
+					return nav ? getComputedStyle(nav).backgroundColor : "";
+				})()`),
+			);
+		} catch (error) {
+			this.logger.warn("Could not read the title bar color", error);
+		}
 	}
 
 	/** For changes nobody waits on: tell the user when the theme could not be applied. */
@@ -165,10 +201,15 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		if (!this.settingsBound) {
 			this.settingsBound = true;
 			this.settingsInstance.onSettingChange(
-				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur"],
+				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
 				() => void this.onThemesSettingChange(),
 				{ debounce: 300 },
 			);
+			this.settingsInstance.onSettingChange("themes.accent", () => {
+				this.applyChain = this.applyChain
+					.then(() => this.insertAccentColor())
+					.catch((error) => this.logger.error("Failed to apply accent color", error));
+			});
 		}
 		await this.onThemesSettingChange();
 	}

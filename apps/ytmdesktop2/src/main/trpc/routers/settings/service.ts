@@ -90,6 +90,9 @@ const defaultSettings = {
 		watching: false,
 		thumbnailBackground: true,
 		blur: true,
+		accentEnabled: false,
+		accent: "cover",
+		titleBarCover: false,
 	} as ThemesConfig,
 	state: {
 		currentUrl: null,

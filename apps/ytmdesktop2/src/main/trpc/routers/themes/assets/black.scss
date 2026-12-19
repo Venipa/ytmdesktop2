@@ -1,0 +1,28 @@
+@use "default";
+
+// True black surfaces. Loads after the blur layer, so dialogs and the player page stay opaque too.
+:root {
+  --ytmd-surface-opacity: 1;
+}
+
+html {
+  --ytmusic-background: #000 !important;
+  --ytmusic-nav-bar: #000 !important;
+}
+
+#player-bar-background.ytmusic-app-layout {
+  background-color: #000 !important;
+}
+
+ytmusic-player-page:not([is-mweb-modernization-enabled]) .content.ytmusic-player-page:before {
+  display: none;
+}
+
+// YouTube's own colored image at the top of Home, albums and playlists.
+.immersive-background.ytmusic-browse-response {
+  display: none !important;
+}
+
+.background-gradient.ytmusic-browse-response {
+  background-image: none !important;
+}

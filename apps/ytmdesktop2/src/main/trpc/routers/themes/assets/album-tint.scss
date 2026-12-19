@@ -1,0 +1,45 @@
+@use "default";
+
+// The cover colour is "transparent" when there is none; alpha 1 turns that into black.
+:root {
+  --ytmd-tint: oklch(from var(--ytmd-thumbnail-accent, #000) l c h / 1);
+}
+
+html {
+  --ytmusic-background: color-mix(in oklab, var(--ytmd-tint) 16%, #08080a) !important;
+  --ytmusic-nav-bar: color-mix(in oklab, var(--ytmd-tint) 16%, #08080a) !important;
+  --ytmusic-brand-background-solid: color-mix(in oklab, var(--ytmd-tint) 22%, #121214) !important;
+  --ytmusic-search-background: color-mix(in oklab, var(--ytmd-tint) 22%, #121214) !important;
+  --ytmusic-dialog-background-color: color-mix(in oklab, var(--ytmd-tint) 22%, #121214) !important;
+  --ytmusic-menu-popup-background: color-mix(in oklab, var(--ytmd-tint) 22%, #121214) !important;
+}
+
+// YouTube's own colored image at the top of Home, albums and playlists.
+.immersive-background.ytmusic-browse-response {
+  display: none !important;
+}
+
+// Same spot in the cover's color. YouTube repeats it every half screen, which shows on a tinted page.
+ytmusic-browse-response[has-background] .background-gradient.ytmusic-browse-response {
+  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--ytmd-tint) 30%, #08080a), var(--ytmusic-background)) !important;
+  background-repeat: no-repeat !important;
+}
+
+// Below the gradient at the top of Home and playlists the page itself shows.
+html,
+body {
+  background: var(--ytmusic-background) !important;
+}
+
+ytmusic-player-page.ytmusic-app {
+  background: color-mix(in oklab, var(--ytmd-tint) 22%, rgb(8 8 10 / var(--ytmd-surface-opacity, 0.96)));
+}
+
+#player-bar-background.ytmusic-app-layout {
+  background-color: color-mix(in oklab, var(--ytmd-tint) 30%, #08080a) !important;
+}
+
+tp-yt-paper-dialog,
+tp-yt-paper-listbox.ytmusic-menu-popup-renderer {
+  background-color: color-mix(in oklab, var(--ytmd-tint) 22%, #08080a) !important;
+}

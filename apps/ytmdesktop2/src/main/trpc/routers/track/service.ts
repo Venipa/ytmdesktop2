@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { serverMain } from "@main/ipc/serverEvents";
 import { getAppWindows, getLifecycleContext, getYoutubeView, onAfterInit, requireAppWindows } from "@main/lifecycle";
 import { thumbnailCache } from "@main/services/thumbnailCache";
+import type ThemesProvider from "@main/trpc/routers/themes/service";
 import { YtmClient } from "@main/ytm/ytm-client";
 import IPC_EVENT_NAMES from "@shared/constants/eventNames";
 import {
@@ -509,6 +510,9 @@ export class TrackService {
 		const contentChanged = key !== this.lastTrackContentKey;
 		const stateOutOfSync = !this._trackState || this._trackState.id !== videoId;
 		const needsLastFm = this.trackNeedsLastFm(track);
+
+		// Known track sent again, e.g. by a reloaded page, which has lost its cover styles.
+		if (!stateOutOfSync) void this.pushTrackStyle(track);
 
 		// dataloaded on same videoId = new listen (loop / repeat-one)
 		if (restartListen && !stateOutOfSync) {
@@ -1180,22 +1184,22 @@ export class TrackService {
 			this.logger.error("youtubeView not found");
 			return;
 		}
-		this.onTrackChange(async (track) => {
-			const trackAccent = await this.getTrackAccent(track);
-			this.setTrackState((state) => {
-				if (state.id !== track.video.videoId) return;
-				if (state.accent === trackAccent) return;
-				state.accent = trackAccent;
-			});
-			YtmClient.push("css.thumbnail-accent", trackAccent ?? "transparent");
-			this.logger.debug("track:accent", trackAccent, track.video.thumbnail.thumbnails?.[0]?.url);
+		this.onTrackChange((track) => void this.pushTrackStyle(track));
+	}
+
+	private async pushTrackStyle(track: TrackData) {
+		const hqThumbnail = track.context?.thumbnail?.thumbnails?.sort(firstBy((d) => d.width, "desc"))[0]?.url ?? track.meta.thumbnail;
+		YtmClient.push("css.thumbnail", hqThumbnail ? `url(${hqThumbnail})` : "transparent");
+
+		const trackAccent = await this.getTrackAccent(track);
+		this.setTrackState((state) => {
+			if (state.id !== track.video.videoId) return;
+			if (state.accent === trackAccent) return;
+			state.accent = trackAccent;
 		});
-		this.onTrackChange(async (track) => {
-			const hqThumbnail = track.context?.thumbnail?.thumbnails?.sort(firstBy((d) => d.width, "desc"))[0]?.url ?? track.meta.thumbnail;
-			const thumbnailUrl = hqThumbnail ? `url(${hqThumbnail})` : "transparent";
-			YtmClient.push("css.thumbnail", thumbnailUrl);
-			this.logger.debug("track:thumbnail", thumbnailUrl);
-		});
+		YtmClient.push("css.thumbnail-accent", trackAccent ?? "transparent");
+		void (this.getProvider("themes") as ThemesProvider | undefined)?.updateTitleBarColor();
+		this.logger.debug("track:style", trackAccent, hqThumbnail);
 	}
 }
 

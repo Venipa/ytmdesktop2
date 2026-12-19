@@ -1,14 +1,16 @@
 import { cn } from "@renderer/lib/utils";
+import { toAppThumbUrl } from "@shared/media/appThumbUrl";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftIcon, MaximizeIcon, Minimize2, XIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ToolbarOptions } from "@/components/toolbar-options";
 import { Spinner } from "@/components/ui/spinner";
 import { useNavigation } from "@/hooks/use-navigation";
-import { useMainWindowState } from "@/hooks/use-settings";
+import { useMainWindowState, useSettingsState } from "@/hooks/use-settings";
 import { useTrack } from "@/hooks/use-track";
 import { useUpdater } from "@/hooks/use-updater";
 import { useWindowControls } from "@/hooks/use-window-controls";
+import { trpc } from "@/lib/trpc";
 
 export const Route = createFileRoute("/youtube/toolbar")({
 	component: YoutubeToolbarPage,
@@ -23,6 +25,11 @@ function YoutubeToolbarPage() {
 	const { minimize, maximize, quit } = useWindowControls();
 	const { goback } = useNavigation();
 
+	const [barColor, setBarColor] = useState("");
+	trpc.themes.onTitleBarColor.useSubscription(undefined, { onData: setBarColor });
+	const [coverEnabled] = useSettingsState("themes.titleBarCover", false);
+	const cover = coverEnabled ? toAppThumbUrl(track?.meta?.thumbnail) : null;
+
 	const title = useMemo(() => track?.video?.title ?? null, [track]);
 	const canGoBack = useMemo(() => {
 		const nav = state?.navigation;
@@ -31,7 +38,16 @@ function YoutubeToolbarPage() {
 
 	return (
 		<div className="h-full overflow-hidden">
-			<div className={`flex h-10 items-stretch justify-between gap-2 border-b border-neutral-800 bg-black px-2 select-none ${isDarwin ? "pl-20" : ""}`}>
+			<div
+				className={cn(
+					"relative isolate flex h-10 items-stretch justify-between gap-2 overflow-hidden border-b border-white/10 bg-black px-2 transition-colors duration-300 select-none",
+					isDarwin && "pl-20",
+				)}
+				style={{ backgroundColor: barColor || undefined }}
+			>
+				{cover ? (
+					<div aria-hidden className="absolute -inset-6 -z-10 bg-cover bg-center opacity-55 blur-lg" style={{ backgroundImage: `url("${cover}")` }} />
+				) : null}
 				<button
 					type="button"
 					className={cn("control-button self-center cursor-pointer", !canGoBack && "disabled")}
@@ -48,7 +64,8 @@ function YoutubeToolbarPage() {
 						</div>
 					)}
 					{title && (
-						<div className="flex h-7 items-center truncate rounded bg-blue-500/50 px-3 text-xs">
+						<div
+							className={cn("flex h-7 items-center truncate rounded px-3 text-xs", cover ? "bg-black/40" : "bg-white/12")}						>
 							<span className="truncate text-ellipsis">{title}</span>
 						</div>
 					)}
