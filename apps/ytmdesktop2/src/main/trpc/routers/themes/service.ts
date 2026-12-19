@@ -127,7 +127,8 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		// Keys from before a page reload no longer exist; removing them is harmless.
 		for (const key of previous) await webContents.removeInsertedCSS(key).catch(() => undefined);
 		await this.insertLiveStyles();
-		await this.updateTitleBarColor();
+		// Not awaited: the read never settles when the page navigates away, and the next apply() waits for this one.
+		void this.updateTitleBarColor();
 		if (failure) throw failure;
 		this.logger.debug(`Applied styles, theme: ${source?.id ?? "none"}`);
 	}
