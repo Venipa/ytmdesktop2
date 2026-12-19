@@ -17,9 +17,8 @@ function ApiSettingsPage() {
 	const statusQuery = trpc.api.status.useQuery(undefined, { refetchInterval: 5_000 });
 
 	const port = statusQuery.data?.port ?? 13091;
-	const host = statusQuery.data?.host ?? "127.0.0.1";
 	const running = statusQuery.data?.running === true;
-	const endpoint = useMemo(() => `http://${host}:${port}`, [host, port]);
+	const endpoint = useMemo(() => `http://127.0.0.1:${port}`, [port]);
 
 	return (
 		<SettingsGroup
@@ -65,6 +64,15 @@ function ApiSettingsPage() {
 						nested
 						disabled={!apiEnabled || apiPending}
 					/>
+					<SettingsCheckbox
+						configKey="api.lan"
+						description="Turn on authentication too, so only you have control."
+						updateMessage="API setting updated"
+						nested
+						disabled={!apiEnabled || apiPending}
+					>
+						Allow other devices on your network
+					</SettingsCheckbox>
 				</SettingsFeature>
 			}
 		/>

@@ -522,9 +522,10 @@ Simple ping socket — any message gets `Pong!` (no auth).
 | --- | --- | --- |
 | `401` | `{ "error": "unauthorized" }` | Missing/invalid token on protected route |
 | `400` | `{ "error": "…" }` | Auth validation / pairing failures; invalid `/nav/*` body or URL |
+| `403` | `{ "error": "forbidden: …" }` | Request or WebSocket from another origin (website, local HTML file) or an unknown host name, without a valid token |
 | `404` | `{ "error": "not found" }` | Unknown path |
 | `503` | `{ "error": "…" }` | YouTube Music view not ready / missing |
 | `500` | `{ "error": "failed to do requested operation (…)" }` | Track/nav command threw |
 | `500` | `{ "error": "internal error" }` | Unhandled server error |
 
-CORS allows `GET` / `POST` / `OPTIONS` with `Authorization` and `Content-Type` from any origin (local tools / overlays).
+CORS allows `GET` / `POST` / `OPTIONS` with `Authorization` and `Content-Type` from any origin. Pages from another origin must send a valid token (`Authorization` or `?token=`), also when authentication is off.
