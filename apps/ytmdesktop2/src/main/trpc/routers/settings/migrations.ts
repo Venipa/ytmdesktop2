@@ -27,8 +27,9 @@ const migrations: Omit<Migration<SettingsStore>, "version">[] = [
 	},
 	{
 		hook(store) {
+			// Also runs on a fresh install, so this is the real default.
 			store.set("volumeRatio", {
-				enabled: true,
+				enabled: false,
 				volume: 0.1,
 			});
 		},

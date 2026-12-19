@@ -42,7 +42,7 @@ const defaultSettings = {
 		pinned: false,
 	},
 	volumeRatio: {
-		enabled: true,
+		enabled: false,
 		volume: 0.05,
 	},
 	lyrics: {
