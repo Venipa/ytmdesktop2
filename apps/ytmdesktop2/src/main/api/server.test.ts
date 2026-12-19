@@ -2,8 +2,14 @@ import { get, request } from "node:http";
 import type { SettingsStore } from "@main/trpc/routers/settings/service";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
+import { isThisPc } from "./apiSecurity";
 import { type ApiServerHandle, startApiServer } from "./server";
 
+let otherDevice = false;
+vi.mock("./apiSecurity", async (original) => {
+	const actual = await original<typeof import("./apiSecurity")>();
+	return { ...actual, isThisPc: (socket: Parameters<typeof actual.isThisPc>[0]) => !otherDevice && actual.isThisPc(socket) };
+});
 vi.mock("@main/services/thumbnailCache", () => ({ thumbnailCache: {} }));
 vi.mock("@main/api/resolveEmbedsRoot", () => ({ resolveEmbedsRoot: () => null }));
 
@@ -60,6 +66,35 @@ it("lets custom overlays in with a token", async () => {
 	expect(await status({ Origin: "null", Authorization: "Bearer good" })).toBe(200);
 	expect(await status({ Origin: "null", "Access-Control-Request-Method": "POST" }, "/track/pause", "OPTIONS")).toBe(204);
 	expect(await socket("null", "?token=good")).toBe("open");
+});
+
+it("tells this PC from other devices", () => {
+	for (const remoteAddress of ["127.0.0.1", "::1", "::ffff:127.0.0.1", "::ffff:192.168.1.10"]) {
+		expect(isThisPc({ remoteAddress, localAddress: "::ffff:192.168.1.10" })).toBe(true);
+	}
+	for (const remoteAddress of ["::ffff:192.168.1.50", "192.168.1.127", "fe80::1", undefined]) {
+		expect(isThisPc({ remoteAddress, localAddress: "::ffff:192.168.1.10" })).toBe(false);
+	}
+});
+
+it("wants a token from other devices, but lets them ask for one", async () => {
+	otherDevice = true;
+	try {
+		expect(await status({})).toBe(401);
+		expect(await status({}, "/track/pause", "POST")).toBe(401);
+		expect(await status({}, "/nav/queue")).toBe(401);
+		expect(await status({ Authorization: "Bearer good" })).toBe(200);
+		expect(await status({}, "/auth/requestcode", "POST")).toBe(200);
+		const closed = (query = "") =>
+			new Promise<number>((resolve) => {
+				const ws = new WebSocket(`ws://${local}/socket${query}`);
+				ws.on("close", resolve).on("message", () => ws.close(1000));
+			});
+		expect(await closed()).toBe(1008);
+		expect(await closed("?token=good")).not.toBe(1008);
+	} finally {
+		otherDevice = false;
+	}
 });
 
 it("listens on this PC only by default", async () => {

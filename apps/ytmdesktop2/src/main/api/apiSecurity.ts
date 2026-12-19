@@ -1,3 +1,5 @@
+import type { Socket } from "node:net";
+
 /** Host names a website cannot point at this PC: an IP address, a plain computer name, or `*.local`. */
 const LOCAL_HOSTNAME = /^(\[.+\]|\d+(\.\d+){3}|[^.]+(\.local)?)$/;
 
@@ -14,4 +16,9 @@ export function isLocalRequest(host: string | undefined, origin: string | undefi
 		return false;
 	}
 	return LOCAL_HOSTNAME.test(url.hostname) && (!origin || origin === url.origin);
+}
+
+/** True when the connection comes from this PC: over loopback, or from its own network address to itself. */
+export function isThisPc({ remoteAddress, localAddress }: Pick<Socket, "remoteAddress" | "localAddress">): boolean {
+	return !!remoteAddress && (/^(::1$|(::ffff:)?127\.)/.test(remoteAddress) || remoteAddress === localAddress);
 }

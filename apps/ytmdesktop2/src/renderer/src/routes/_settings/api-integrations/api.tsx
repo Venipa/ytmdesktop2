@@ -66,7 +66,7 @@ function ApiSettingsPage() {
 					/>
 					<SettingsCheckbox
 						configKey="api.lan"
-						description="Turn on authentication too, so only you have control."
+						description="Other devices need a token from Authentication."
 						updateMessage="API setting updated"
 						nested
 						disabled={!apiEnabled || apiPending}

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { type ServerType, serve, upgradeWebSocket } from "@hono/node-server";
-import { isLocalRequest } from "@main/api/apiSecurity";
+import { type HttpBindings, type ServerType, serve, upgradeWebSocket } from "@hono/node-server";
+import { isLocalRequest, isThisPc } from "@main/api/apiSecurity";
 import { resolveEmbedsRoot } from "@main/api/resolveEmbedsRoot";
 import { tryServeEmbedFile } from "@main/api/serveEmbeds";
 import { isDevelopment } from "@main/infra/devUtils";
@@ -114,8 +114,11 @@ export async function startApiServer(options: {
 		return c.json({ error: "forbidden: requests from another origin need a token" }, 403);
 	});
 
+	/** Other devices always need a token; this PC only when the user asks for it. */
+	const needsToken = (c: { env: unknown }) => authRequired || !isThisPc((c.env as HttpBindings).incoming.socket);
+
 	const requireAuth = async (c: any, next: () => Promise<void>) => {
-		if (!authRequired) return next();
+		if (!needsToken(c)) return next();
 		const token = extractRequestToken(c);
 		if (!isAuthorized(token)) {
 			return c.json({ error: "unauthorized" }, 401);
@@ -130,7 +133,7 @@ export async function startApiServer(options: {
 			name: "YTMDesktop2 Api",
 			channel: config?.app?.channel ?? "stable",
 			player: config?.player,
-			authRequired,
+			authRequired: needsToken(c),
 			routes,
 			embeds: embedsRoot ? ["/embed/now-playing"] : [],
 		}),
@@ -268,7 +271,7 @@ export async function startApiServer(options: {
 		"/socket",
 		upgradeWebSocket((c) => {
 			const token = extractRequestToken(c);
-			const allowed = !authRequired || isAuthorized(token);
+			const allowed = !needsToken(c) || isAuthorized(token);
 			return {
 				onOpen(_event, ws) {
 					if (!allowed) {
