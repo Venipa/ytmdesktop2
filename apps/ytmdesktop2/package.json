@@ -52,6 +52,8 @@
 		"@sentry/electron": "^5.6.0",
 		"@tanstack/react-query": "^4.44.0",
 		"@tanstack/react-router": "^1.170.18",
+		"@tanstack/react-table": "^9.3.1",
+		"@tanstack/react-virtual": "^3.15.4",
 		"@trpc/client": "10.45.4",
 		"@trpc/react-query": "10.45.4",
 		"@trpc/server": "10.45.4",

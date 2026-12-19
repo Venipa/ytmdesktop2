@@ -9,6 +9,7 @@ import { trackService } from "@main/trpc/routers/track";
 import eventNames from "@shared/constants/eventNames";
 import { DEFAULT_LYRICS_OVERLAY_SETTINGS, type LyricsOverlaySettings } from "@shared/lyrics/overlay";
 import { VideoResSetting } from "@shared/utils/ISettings";
+import { EXPERIMENT_FLAGS_CHANNEL, EXPERIMENT_FLAGS_KEY, type ExperimentFlags } from "@shared/ytm/experiments";
 import { App, IpcMainEvent, IpcMainInvokeEvent } from "electron";
 import { Migration } from "electron-conf";
 import { get as _get, debounce } from "lodash-es";
@@ -114,6 +115,11 @@ const defaultSettings = {
 		enabled: true,
 		binds: {} as Record<string, string | null>,
 	},
+	experiments: {
+		/** The user read the warning on the Experiments page. */
+		accepted: false,
+		flags: {} as ExperimentFlags,
+	},
 };
 
 export type SettingsStore = typeof defaultSettings & {
@@ -180,6 +186,9 @@ export default class SettingsProvider extends BaseProvider implements OnDestroy,
 		serverMain.handle("settingsProvider.getAll", (ev, ...args) => this._onEventGetAll(ev, ...args));
 		serverMain.on("settingsProvider.set", (ev, ...args) => this._onEventSet(ev, ...args));
 		serverMain.handle("settingsProvider.update", (ev, ...args) => this._onEventUpdate(ev, ...args));
+		serverMain.on(EXPERIMENT_FLAGS_CHANNEL, (ev: IpcMainEvent) => {
+			ev.returnValue = this.get(EXPERIMENT_FLAGS_KEY) ?? null;
+		});
 	}
 
 	async BeforeStart() {

@@ -1,5 +1,5 @@
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
-import { useSyncExternalStore } from "react"
+import { type Ref, useSyncExternalStore } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -8,6 +8,8 @@ export type ScrollAreaHideOnBlur = "window" | "scroll-area"
 type ScrollAreaProps = ScrollAreaPrimitive.Root.Props & {
 	/** Hide the custom scrollbar while this target is blurred. */
 	hideOnBlur?: ScrollAreaHideOnBlur
+	/** The scrolling element, e.g. for a virtual list. */
+	viewportRef?: Ref<HTMLDivElement>
 }
 
 let windowFocused = true
@@ -56,6 +58,7 @@ function ScrollArea({
   className,
   children,
   hideOnBlur = "scroll-area",
+  viewportRef,
   ...props
 }: ScrollAreaProps) {
   const windowFocused = useWindowFocused(hideOnBlur === "window")
@@ -69,6 +72,7 @@ function ScrollArea({
       {...props}
     >
       <ScrollAreaPrimitive.Viewport
+        ref={viewportRef}
         data-slot="scroll-area-viewport"
         className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >

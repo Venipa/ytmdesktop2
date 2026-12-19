@@ -6,6 +6,7 @@ import { appServiceRouter } from "@main/trpc/routers/app";
 import { authRouter } from "@main/trpc/routers/auth";
 import { chromecastRouter } from "@main/trpc/routers/chromecast";
 import { discordRouter } from "@main/trpc/routers/discord";
+import { experimentsRouter } from "@main/trpc/routers/experiments";
 import { lastfmRouter } from "@main/trpc/routers/lastfm";
 import { lyricsRouter } from "@main/trpc/routers/lyrics";
 import { navigationRouter } from "@main/trpc/routers/navigation";
@@ -40,6 +41,7 @@ export const appRouter = router({
 	chromecast: chromecastRouter,
 	window: windowRouter,
 	discord: discordRouter,
+	experiments: experimentsRouter,
 	shortcut: shortcutRouter,
 });
 

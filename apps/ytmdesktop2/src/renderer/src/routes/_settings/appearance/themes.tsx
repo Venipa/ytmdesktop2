@@ -1,7 +1,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { RiAddLine, RiAlbumLine, RiDropLine, RiImageLine, RiPaletteLine, RiResetLeftLine } from "@remixicon/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
 import { SettingsAdvanced, SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
@@ -48,6 +48,15 @@ function ThemesSettingsPage() {
 		<SettingsGroup
 			title="Themes"
 			description="Pick a bundled theme or inject your own SCSS/CSS into YouTube Music."
+			footer={
+				<>
+					Want YouTube's new player bar? Switch it under{" "}
+					<Link to="/experiments" className="underline underline-offset-4 hover:text-foreground">
+						Experiments
+					</Link>
+					.
+				</>
+			}
 			feature={
 				<>
 					<SettingsFeature

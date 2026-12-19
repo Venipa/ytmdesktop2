@@ -1,6 +1,7 @@
 import { isChromecastEnabledFromArgv } from "@shared/chromecast/flag";
 import { logger } from "@shared/utils/console";
-import { contextBridge, webFrame } from "electron";
+import { EXPERIMENT_FLAGS_CHANNEL, experimentFlagsScript, readExperimentFlags } from "@shared/ytm/experiments";
+import { contextBridge, ipcRenderer, webFrame } from "electron";
 import pkg from "../../package.json";
 import exposeData, { assignPreload, exposeToPage, settingsProvider } from "./base";
 import { preloadLocal } from "./preload-local";
@@ -45,6 +46,11 @@ if (process.contextIsolated) {
 }
 
 domUtils.setupTrustedTypes();
+
+if (isYoutubeMusicHost()) {
+	const forced = readExperimentFlags(ipcRenderer.sendSync(EXPERIMENT_FLAGS_CHANNEL));
+	if (Object.keys(forced).length) void exposeData.domUtils.createAndRunScript(experimentFlagsScript(forced)).catch((err) => log.warn("experiment flags failed", err));
+}
 
 async function injectYtmdAgent(): Promise<void> {
 	const frame = webFrame as typeof webFrame & {
