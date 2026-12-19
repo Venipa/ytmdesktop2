@@ -9,19 +9,18 @@ import type { RendererPluginRegistration } from "./world0/types";
 const perfFixesRenderer: RendererPluginRegistration = {
 	id: "perf-fixes",
 	enabled: true,
-	async start(ctx) {
-		// cpu-tamer patches page timers for good, so the setting only applies on the next load.
-		let cpuTamerEnabled = true;
-		try {
-			cpuTamerEnabled = (await ctx.ytmd?.settings.get("app.cpuTamer")) !== false;
-		} catch {
-			/* keep default */
-		}
-
+	start(ctx) {
 		let started = false;
-		const inject = () => {
+		const inject = async () => {
 			if (started) return;
 			started = true;
+			// cpu-tamer patches page timers for good, so the setting only applies on the next load.
+			let cpuTamerEnabled = true;
+			try {
+				cpuTamerEnabled = (await ctx.ytmd?.settings.get("app.cpuTamer")) !== false;
+			} catch {
+				/* keep default */
+			}
 			try {
 				injectRm3();
 				if (cpuTamerEnabled) injectCpuTamer();

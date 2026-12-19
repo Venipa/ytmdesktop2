@@ -33,7 +33,7 @@ const defaultSettings = {
 		disableHardwareAccel: false,
 		enableTaskbarProgress: true,
 		zoomFactor: 1,
-		/** Throttle page timers (cpu-tamer). Can max out the CPU on very long lists. Off until restart. */
+		/** Throttle page timers (cpu-tamer). Read once per page load, so changes need a restart. */
 		cpuTamer: true,
 	},
 	trayView: {

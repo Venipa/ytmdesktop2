@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsGroup } from "@/components/settings-group";
+import { SettingsAdvanced, SettingsGroup } from "@/components/settings-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,8 @@ import { useSettingsState } from "@/hooks/use-settings";
 export const Route = createFileRoute("/_settings/")({
 	component: GenericSettingsPage,
 });
+
+const APPLICATION_ADVANCED = [["app.cpuTamer", true]] as const;
 
 function GenericSettingsPage() {
 	const [getStartedEnabled, setGetStartedEnabled, { isPending: getStartedPending }] = useSettingsState("app.getstarted", false);
@@ -48,12 +50,11 @@ function GenericSettingsPage() {
 				<SettingsCheckbox configKey="app.disableHardwareAccel" description="Requires an app restart to apply.">
 					Disable hardware acceleration
 				</SettingsCheckbox>
-				<SettingsCheckbox
-					configKey="app.cpuTamer"
-					description="Throttles page timers to save CPU. Turn off if the app gets slow with very long playlists. Requires an app restart."
-				>
-					Limit background CPU usage
-				</SettingsCheckbox>
+				<SettingsAdvanced watch={APPLICATION_ADVANCED}>
+					<SettingsCheckbox configKey="app.cpuTamer" description="Turn off if very long playlists are slow; requires an app restart.">
+						Limit background CPU usage
+					</SettingsCheckbox>
+				</SettingsAdvanced>
 			</SettingsGroup>
 
 			<SettingsGroup title="Updates & privacy">
