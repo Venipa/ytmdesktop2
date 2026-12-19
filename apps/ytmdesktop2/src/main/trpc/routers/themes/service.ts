@@ -15,6 +15,7 @@ import { BehaviorSubject } from "rxjs";
 import { accentVariables } from "./accent";
 import { compileThemeFile } from "./compiler";
 import { defaultThemeScss, resolveActiveSource } from "./registry";
+import { surfaceRules } from "./surfaces";
 import type { ThemesConfig } from "./types";
 
 export type { ThemesConfig } from "./types";
@@ -24,7 +25,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 	private settingsBound = false;
 	private insertedCss: string[] = [];
 	private customCss = "";
-	private accentKey: string | null = null;
+	private liveStylesKey: string | null = null;
 	/** Color of YouTube's own top bar; empty until a YouTube Music page is open. */
 	readonly titleBarColor = new BehaviorSubject("");
 	private applyChain: Promise<void> = Promise.resolve();
@@ -125,20 +126,21 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 		}
 		// Keys from before a page reload no longer exist; removing them is harmless.
 		for (const key of previous) await webContents.removeInsertedCSS(key).catch(() => undefined);
-		await this.insertAccentColor();
+		await this.insertLiveStyles();
 		await this.updateTitleBarColor();
 		if (failure) throw failure;
 		this.logger.debug(`Applied styles, theme: ${source?.id ?? "none"}`);
 	}
 
-	/** Swaps only the colour, so dragging in the colour picker doesn't rebuild the whole theme. */
-	private async insertAccentColor(): Promise<void> {
+	/** Swaps only the accent colour and surface opacity, so dragging those controls doesn't rebuild the whole theme. */
+	private async insertLiveStyles(): Promise<void> {
 		const webContents = this.windowContext?.views?.youtubeView?.webContents;
 		if (!webContents || webContents.isDestroyed()) return;
 
-		const { accentEnabled, accent } = this.getConfig();
-		const previous = this.accentKey;
-		this.accentKey = accentEnabled ? await webContents.insertCSS(accentVariables(accent)) : null;
+		const config = this.getConfig();
+		const css = (config.accentEnabled ? accentVariables(config.accent) : "") + surfaceRules(config);
+		const previous = this.liveStylesKey;
+		this.liveStylesKey = css ? await webContents.insertCSS(css) : null;
 		if (previous) await webContents.removeInsertedCSS(previous).catch(() => undefined);
 	}
 
@@ -206,10 +208,10 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 				["themes.enabled", "themes.selected", "themes.customFile", "themes.watching", "themes.thumbnailBackground", "themes.blur", "themes.accentEnabled"],
 				() => void this.onThemesSettingChange(),
 			);
-			this.settingsInstance.onSettingChange("themes.accent", () => {
+			this.settingsInstance.onSettingChange(["themes.accent", "themes.pageOpacity", "themes.barOpacity", "themes.menuOpacity"], () => {
 				this.applyChain = this.applyChain
-					.then(() => this.insertAccentColor())
-					.catch((error) => this.logger.error("Failed to apply accent color", error));
+					.then(() => this.insertLiveStyles())
+					.catch((error) => this.logger.error("Failed to apply accent color or opacity", error));
 			});
 		}
 		await this.onThemesSettingChange();

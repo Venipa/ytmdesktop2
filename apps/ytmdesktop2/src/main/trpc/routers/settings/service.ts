@@ -92,6 +92,10 @@ const defaultSettings = {
 		blur: true,
 		accentEnabled: false,
 		accent: "cover",
+		accentSettings: true,
+		pageOpacity: null,
+		barOpacity: null,
+		menuOpacity: null,
 		titleBarCover: false,
 	} as ThemesConfig,
 	state: {

@@ -31,6 +31,8 @@ For Custom, the default file location (if unset) is under your Documents folder:
 
 The current song and play button use your exact color, with black or white text depending on which is readable.
 
+**Tint settings window** gives the settings window the same color. Turn it off to keep the window’s normal look.
+
 ## Title bar
 
 The title bar takes the color of YouTube Music’s top bar, so it matches every theme, including custom ones. **Album cover in title bar** (experimental) shows the blurred cover there instead.
@@ -45,6 +47,12 @@ These inject independently of which theme is selected (including when Themes is 
 | **Enable Blur** | Glass blur on the player page, bar, dialogs, and thumbnail soften |
 
 **Enable Blur** defaults off after upgrade (migration) for smoother performance — backdrop blur is GPU-heavy. Turn it on if you want the frosted look.
+
+## Surface opacity
+
+Under **Advanced**, set the opacity of the player page, the player bar, and menus and dialogs. **Auto** keeps what the theme and blur give them. At lower values, turn on **Enable Blur** so text stays readable.
+
+In a custom theme, set `--ytmd-page-color`, `--ytmd-bar-color` and `--ytmd-menu-color` on `:root` to choose the colors these sliders use.
 
 ## Tips
 

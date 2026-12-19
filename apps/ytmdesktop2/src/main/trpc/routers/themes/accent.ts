@@ -1,3 +1,4 @@
+import { onAccentColor } from "@shared/theme/onAccent";
 import type { ThemesConfig } from "./types";
 
 /**
@@ -12,7 +13,7 @@ export function accentVariables(accent: ThemesConfig["accent"]): string {
 	return `:root {
 	--ytmd-accent: oklch(from ${color} max(l, 0.68) c h / 1);
 	--ytmd-accent-fill: oklch(from ${color} l c h / 1);
-	--ytmd-on-accent: oklch(from ${color} clamp(0, (0.565 - l) * 1000, 1) 0 0 / 1);
+	--ytmd-on-accent: ${onAccentColor(color)};
 }
 `;
 }

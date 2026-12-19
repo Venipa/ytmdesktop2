@@ -1,3 +1,10 @@
+// Solid colors of the surfaces whose opacity can be set (surfaces.ts).
+:root {
+  --ytmd-page-color: #000;
+  --ytmd-bar-color: #000;
+  --ytmd-menu-color: #000;
+}
+
 #progress-bar.ytmusic-player-bar {
   --paper-slider-active-color: #fff;
   --paper-slider-knob-color: #fff;

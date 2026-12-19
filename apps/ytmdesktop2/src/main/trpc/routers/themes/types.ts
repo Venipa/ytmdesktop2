@@ -10,6 +10,12 @@ export interface ThemesConfig {
 	accentEnabled?: boolean;
 	/** "cover" or a #rrggbb colour. */
 	accent?: string;
+	/** Tint the settings window with the accent too. */
+	accentSettings?: boolean;
+	/** Opacity in percent of the player page, player bar, and menus and dialogs; null keeps the theme's own. */
+	pageOpacity?: number | null;
+	barOpacity?: number | null;
+	menuOpacity?: number | null;
 	/** Experimental: blurred album cover in the title bar. */
 	titleBarCover?: boolean;
 }

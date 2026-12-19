@@ -19,6 +19,7 @@ import {
 	RiSettings3Line,
 	RiShieldKeyholeLine,
 } from "@remixicon/react";
+import { onAccentColor } from "@shared/theme/onAccent";
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { type ComponentType, type CSSProperties, memo, Suspense, useEffect, useState } from "react";
 import LogoIcon from "@/assets/logo.svg?react";
@@ -44,6 +45,8 @@ import {
 	SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SpinnerPage } from "@/components/ui/spinner";
+import { useSettingsState } from "@/hooks/use-settings";
+import { useTrackState } from "@/hooks/use-track";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
@@ -252,6 +255,31 @@ const AppearanceNav = memo(function AppearanceNav() {
 	);
 });
 
+/** Tints this window with the accent color from Themes (see data-accent-tint in globals.css). Its own component, because the track state updates several times a second. */
+function SettingsAccent() {
+	const [enabled] = useSettingsState("themes.accentEnabled", false);
+	const [tint] = useSettingsState("themes.accentSettings", true);
+	const [accent] = useSettingsState("themes.accent", "cover");
+	const cover = useTrackState()?.accent;
+	const color = enabled && tint ? (accent === "cover" ? cover : accent) : null;
+
+	useEffect(() => {
+		if (!color) return;
+		// On <html>, so menus and popups outside the layout get it too.
+		const { style, dataset } = document.documentElement;
+		dataset.accentTint = "";
+		style.setProperty("--accent", color);
+		style.setProperty("--accent-foreground", onAccentColor(color));
+		return () => {
+			delete dataset.accentTint;
+			style.removeProperty("--accent");
+			style.removeProperty("--accent-foreground");
+		};
+	}, [color]);
+
+	return null;
+}
+
 /** Escape closes the window, unless a popup, menu, dialog or key capture uses it first. */
 function useCloseOnEscape() {
 	const { mutate: closeWindow } = trpc.app.closeWindow.useMutation();
@@ -284,6 +312,7 @@ function SettingsLayout() {
 
 	return (
 		<div className="absolute inset-0 flex h-full flex-col overflow-hidden bg-background">
+			<SettingsAccent />
 			<ControlBar title="Settings" />
 			<SidebarProvider className="min-h-0 flex-1" defaultOpen style={{ "--sidebar-width": "14rem" } as CSSProperties}>
 				<Sidebar collapsible="none" className="border-r border-sidebar-border">

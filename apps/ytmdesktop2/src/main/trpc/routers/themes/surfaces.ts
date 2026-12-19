@@ -1,0 +1,17 @@
+import type { ThemesConfig } from "./types";
+
+const SURFACES = [
+	{ key: "pageOpacity", selector: "ytmusic-player-page.ytmusic-app", color: "var(--ytmd-page-color, #000)" },
+	{ key: "barOpacity", selector: "#player-bar-background.ytmusic-app-layout", color: "var(--ytmd-bar-color, var(--ytmusic-player-bar-background, #000))" },
+	{ key: "menuOpacity", selector: "tp-yt-paper-dialog, tp-yt-paper-listbox.ytmusic-menu-popup-renderer", color: "var(--ytmd-menu-color, #0f0f0f)" },
+] as const;
+
+/** Rules for the surfaces that have an opacity (in percent) set; the others keep what the theme gives them. */
+export function surfaceRules(config: ThemesConfig): string {
+	return SURFACES.flatMap(({ key, selector, color }) => {
+		const value = config[key];
+		// The value ends up in a stylesheet and can be edited by hand in the settings file.
+		if (typeof value !== "number" || !(value >= 0 && value <= 100)) return [];
+		return `${selector} { background: rgb(from ${color} r g b / ${value}%) !important; }\n`;
+	}).join("");
+}

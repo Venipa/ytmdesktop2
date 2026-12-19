@@ -337,6 +337,23 @@ span,
 	--sidebar-ring: oklch(0.542 0.034 322.5);
 }
 
+/* Settings window with "Tint settings window" on: --accent is the user's color (set in routes/_settings/route.tsx).
+   Only hue and chroma come from it. Lightness is fixed, so text stays readable with any color. */
+.dark[data-accent-tint] {
+	--background: oklch(from var(--accent) 0.16 calc(min(c, 0.13) * 0.22) h);
+	--card: oklch(from var(--accent) 0.205 calc(min(c, 0.13) * 0.3) h);
+	--popover: oklch(from var(--accent) 0.235 calc(min(c, 0.13) * 0.34) h);
+	--secondary: oklch(from var(--accent) 0.29 calc(min(c, 0.13) * 0.4) h);
+	--muted: oklch(from var(--accent) 0.27 calc(min(c, 0.13) * 0.4) h);
+	--muted-foreground: oklch(from var(--accent) 0.76 calc(min(c, 0.13) * 0.25) h);
+	--primary: oklch(from var(--accent) max(l, 0.7) c h);
+	--primary-foreground: oklch(from var(--accent) 0.18 calc(min(c, 0.13) * 0.3) h);
+	--ring: oklch(from var(--accent) 0.65 calc(min(c, 0.13) * 0.6) h);
+	--sidebar: var(--card);
+	--sidebar-accent: var(--secondary);
+	--sidebar-ring: var(--ring);
+}
+
 @keyframes tray-eq {
 	0%,
 	100% {

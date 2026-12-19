@@ -3,6 +3,9 @@
 // The cover colour is "transparent" when there is none; alpha 1 turns that into black.
 :root {
   --ytmd-tint: oklch(from var(--ytmd-thumbnail-accent, #000) l c h / 1);
+  --ytmd-page-color: color-mix(in oklab, var(--ytmd-tint) 22%, #08080a);
+  --ytmd-bar-color: color-mix(in oklab, var(--ytmd-tint) 30%, #08080a);
+  --ytmd-menu-color: var(--ytmd-page-color);
 }
 
 html {

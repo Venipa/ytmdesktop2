@@ -1,16 +1,17 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { RiAddLine, RiAlbumLine, RiDropLine, RiPaletteLine } from "@remixicon/react";
+import { RiAddLine, RiAlbumLine, RiDropLine, RiPaletteLine, RiResetLeftLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
-import { SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
+import { SettingsAdvanced, SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
 import { SettingsInput } from "@/components/settings-input";
 import { SettingsSelect } from "@/components/settings-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
 import { useSettingsState } from "@/hooks/use-settings";
 import { useTrack } from "@/hooks/use-track";
 import { trpc } from "@/lib/trpc";
@@ -115,6 +116,15 @@ function ThemesSettingsPage() {
 					}
 				>
 					<AccentColorRow disabled={!accentEnabled} />
+					<SettingsCheckbox
+						configKey="themes.accentSettings"
+						defaultValue
+						nested
+						disabled={!accentEnabled}
+						description="Use the accent color in this window too."
+					>
+						Tint settings window
+					</SettingsCheckbox>
 				</SettingsFeature>
 				</>
 			}
@@ -126,7 +136,53 @@ function ThemesSettingsPage() {
 			<SettingsCheckbox configKey="themes.titleBarCover" description="Shows the blurred cover instead of the theme color.">
 				Album cover in title bar <Badge variant="secondary">Experimental</Badge>
 			</SettingsCheckbox>
+			<SettingsAdvanced watch={OPACITY_WATCH}>
+				{OPACITY_ROWS.map((row) => (
+					<OpacityRow key={row.configKey} {...row} />
+				))}
+			</SettingsAdvanced>
 		</SettingsGroup>
+	);
+}
+
+const OPACITY_ROWS = [
+	{ configKey: "themes.pageOpacity", label: "Player page opacity" },
+	{ configKey: "themes.barOpacity", label: "Player bar opacity" },
+	{ configKey: "themes.menuOpacity", label: "Menu and dialog opacity" },
+];
+const OPACITY_WATCH = OPACITY_ROWS.map((row) => [row.configKey, null] as const);
+
+/** "Auto" (null) keeps the opacity the theme and blur give the surface. */
+function OpacityRow({ configKey, label }: { configKey: string; label: string }) {
+	const [opacity, setOpacity, { isPending }] = useSettingsState<number | null>(configKey, null, { debounce: 50 });
+
+	return (
+		<SettingsRow label={label} disabled={isPending}>
+			<div className="flex items-center gap-3">
+				<Slider
+					aria-label={label}
+					className="data-horizontal:w-36"
+					min={30}
+					max={100}
+					step={5}
+					disabled={isPending}
+					value={[opacity ?? 100]}
+					onValueChange={(value) => setOpacity(Array.isArray(value) ? value[0] : value)}
+				/>
+				<span className="w-9 text-right text-xs/4 tabular-nums text-muted-foreground">{opacity === null ? "Auto" : `${opacity}%`}</span>
+				<Button
+					type="button"
+					size="icon-sm"
+					variant="ghost"
+					aria-label={`Reset ${label.toLowerCase()}`}
+					title="Back to Auto"
+					disabled={opacity === null}
+					onClick={() => setOpacity(null)}
+				>
+					<RiResetLeftLine />
+				</Button>
+			</div>
+		</SettingsRow>
 	);
 }
 
