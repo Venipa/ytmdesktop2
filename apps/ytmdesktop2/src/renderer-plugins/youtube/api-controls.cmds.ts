@@ -2,6 +2,7 @@ import type { PlayerApi } from "ytm-client-api";
 import { readActiveVideoId, readLikeStatus, type YtmLikeStatus } from "./ytm-like-status";
 import {
 	dispatchQueueAddItems,
+	readQueueItems,
 	resolveYtmApp,
 	resolveYtmStore,
 	type YtmStoreLike,
@@ -46,11 +47,6 @@ function buildNavigateEndpoint(data?: NavigatePayload): Record<string, unknown> 
 	if (videoId) {
 		const watchEndpoint: Record<string, unknown> = {
 			videoId,
-			watchEndpointMusicSupportedConfigs: {
-				watchEndpointMusicConfig: {
-					musicVideoType: "MUSIC_VIDEO_TYPE_ATV",
-				},
-			},
 		};
 		if (playlistId) watchEndpoint.playlistId = playlistId;
 		return { watchEndpoint };
@@ -60,11 +56,6 @@ function buildNavigateEndpoint(data?: NavigatePayload): Record<string, unknown> 
 		return {
 			watchEndpoint: {
 				playlistId,
-				watchEndpointMusicSupportedConfigs: {
-					watchEndpointMusicConfig: {
-						musicVideoType: "MUSIC_VIDEO_TYPE_ATV",
-					},
-				},
 			},
 		};
 	}
@@ -287,14 +278,13 @@ export const trackControls = {
 	},
 	queueList: async () => {
 		const store = await waitYtmStore();
-		const rawItems = store?.getState?.()?.queue?.items ?? [];
-		const items = rawItems.map((item, index) => summarizeQueueItem(item, index));
+		const items = readQueueItems(store).map((item, index) => summarizeQueueItem(item, index));
 		if (!store) throw new Error("queueList failed - ytm store not ready");
 		return { items, count: items.length, storeHooked: true as const };
 	},
 	queuePlay: (playerApi: PlayerApi | null, data?: { index?: number; videoId?: string }) => {
 		const store = resolveYtmStore();
-		const rawItems = store?.getState?.()?.queue?.items ?? [];
+		const rawItems = readQueueItems(store);
 		let index =
 			typeof data?.index === "number" && Number.isFinite(data.index) ? Math.floor(data.index) : -1;
 		const wantId = data?.videoId?.trim();

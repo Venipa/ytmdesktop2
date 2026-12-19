@@ -5,6 +5,9 @@ export type YtmStoreLike = {
 	getState: () => {
 		queue?: {
 			items?: unknown[];
+			/** Songs autoplay continues with after `items`. */
+			automixItems?: unknown[];
+			autoplay?: boolean;
 			nextQueueItemId?: number;
 			shuffleEnabled?: boolean;
 			repeatMode?: string;
@@ -120,6 +123,12 @@ export function resolveYtmStore(): YtmStoreLike | null {
 	const store = readQueueHostStore() ?? readDomElementStore();
 	if (store) cacheYtmStore(store);
 	return store;
+}
+
+/** Up Next as the page shows it: the queue, then the autoplay songs while autoplay is on. */
+export function readQueueItems(store: YtmStoreLike | null): unknown[] {
+	const queue = store?.getState?.()?.queue;
+	return [...(queue?.items ?? []), ...(queue?.autoplay ? (queue.automixItems ?? []) : [])];
 }
 
 export function resolveYtmApp(): YtmAppNetwork | null {

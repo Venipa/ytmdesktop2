@@ -1,7 +1,7 @@
 import { queueListSignature } from "./api-controls.cmds";
 import { apiControlsPage } from "./api-controls.page";
 import type { RendererPluginRegistration } from "./world0/types";
-import { resolveYtmStore } from "./ytm-store";
+import { readQueueItems, resolveYtmStore } from "./ytm-store";
 
 const STORE_HOOK_MS = 250;
 const STORE_HOOK_MAX_MS = 20_000;
@@ -18,8 +18,9 @@ const apiControlsRenderer: RendererPluginRegistration = {
 		let lastSig = "";
 
 		const readSig = () => {
-			const queue = resolveYtmStore()?.getState?.()?.queue;
-			const items = queue?.items ?? [];
+			const store = resolveYtmStore();
+			const queue = store?.getState?.()?.queue;
+			const items = readQueueItems(store);
 			return { items, sig: queueListSignature(items, queue?.queueContextParams) };
 		};
 
