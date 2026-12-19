@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { serverMain } from "@main/ipc/serverEvents";
 import { getAppWindows, getLifecycleContext, getYoutubeView, onAfterInit, requireAppWindows } from "@main/lifecycle";
 import { thumbnailCache } from "@main/services/thumbnailCache";
+import type SettingsProvider from "@main/trpc/routers/settings/service";
 import type ThemesProvider from "@main/trpc/routers/themes/service";
 import { YtmClient } from "@main/ytm/ytm-client";
 import IPC_EVENT_NAMES from "@shared/constants/eventNames";
@@ -786,7 +787,8 @@ export class TrackService {
 	/** Late byline data (artists, album) for the song that waits for its scrobble: update it and send Now Playing again. */
 	private async refreshPendingLastFmMeta(track: TrackData) {
 		const pending = this.pendingScrobble;
-		if (!pending || !mergeLateLastFmMeta(pending.track, track)) return;
+		const firstArtistOnly = !!(this.getProvider("settings") as SettingsProvider).get<boolean>("lastfm.firstArtistOnly", false);
+		if (!pending || !mergeLateLastFmMeta(pending.track, track, firstArtistOnly)) return;
 		this.logger.debug("lastfm late byline meta", pending.videoId);
 		const lastfm = this.getLastFm();
 		if (!lastfm?.getState().connected) return;

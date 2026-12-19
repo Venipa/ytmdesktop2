@@ -241,16 +241,22 @@ describe("mergeLateLastFmMeta", () => {
 
 	test("copies late or changed artists and a late album into the pending track", () => {
 		const pending = atv({ artists: ["Old"] });
-		expect(mergeLateLastFmMeta(pending, atv({ artists: ["A", "B"], music: { album: "Album" } }))).toBe(true);
+		expect(mergeLateLastFmMeta(pending, atv({ artists: ["A", "B"], music: { album: "Album" } }), true)).toBe(true);
 		expect(pending.artists).toEqual(["A", "B"]);
 		expect(pending.music?.album).toBe("Album");
 	});
 
 	test("no change for the same data, another video, or empty artists", () => {
 		const pending = atv({ artists: ["A", "B"], music: { album: "Album" } });
-		expect(mergeLateLastFmMeta(pending, atv({ artists: ["A", "B"] }))).toBe(false);
-		expect(mergeLateLastFmMeta(pending, { ...makeTrack({ videoId: "other", isAudioExclusive: true }), artists: ["X"] })).toBe(false);
-		expect(mergeLateLastFmMeta(pending, atv({ artists: [] }))).toBe(false);
+		expect(mergeLateLastFmMeta(pending, atv({ artists: ["A", "B"] }), true)).toBe(false);
+		expect(mergeLateLastFmMeta(pending, { ...makeTrack({ videoId: "other", isAudioExclusive: true }), artists: ["X"] }, true)).toBe(false);
+		expect(mergeLateLastFmMeta(pending, atv({ artists: [] }), true)).toBe(false);
+		expect(pending.artists).toEqual(["A", "B"]);
+	});
+
+	test("late artists do not send Now Playing again when the option is off", () => {
+		const pending = atv();
+		expect(mergeLateLastFmMeta(pending, atv({ artists: ["A", "B"] }), false)).toBe(false);
 		expect(pending.artists).toEqual(["A", "B"]);
 	});
 });

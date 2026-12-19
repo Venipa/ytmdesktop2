@@ -151,19 +151,17 @@ export function lastFmArtist(track: Pick<TrackData, "video" | "artists">, firstA
 
 /**
  * Copy byline data that arrived late (the player bar updates after the video data) into the pending Last.fm track.
- * @returns true when the pending track changed, so Now Playing must be sent again.
+ * @returns true when the artist or album sent to Last.fm changed, so Now Playing must be sent again.
  */
-export function mergeLateLastFmMeta(pending: TrackData, incoming: Pick<TrackData, "video" | "artists" | "music">): boolean {
+export function mergeLateLastFmMeta(
+	pending: TrackData,
+	incoming: Pick<TrackData, "video" | "artists" | "music">,
+	firstArtistOnly: boolean,
+): boolean {
 	if (pending.video.videoId !== incoming.video.videoId) return false;
-	let changed = false;
-	const artists = incoming.artists;
-	if (artists?.length && artists.join("|") !== (pending.artists ?? []).join("|")) {
-		pending.artists = [...artists];
-		changed = true;
-	}
-	if (incoming.music?.album && !pending.music?.album) {
-		pending.music = { ...pending.music, album: incoming.music.album };
-		changed = true;
-	}
-	return changed;
+	const sentArtist = lastFmArtist(pending, firstArtistOnly);
+	if (incoming.artists?.length) pending.artists = [...incoming.artists];
+	const lateAlbum = !pending.music?.album && incoming.music?.album;
+	if (lateAlbum) pending.music = { ...pending.music, album: lateAlbum };
+	return !!lateAlbum || lastFmArtist(pending, firstArtistOnly) !== sentArtist;
 }
