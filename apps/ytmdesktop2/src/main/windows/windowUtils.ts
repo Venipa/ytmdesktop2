@@ -256,6 +256,17 @@ export function shortcutOnWindow(
 	return { destroy, unsubscribe: destroy };
 }
 
+/** A page that is still not ready after this long is shown as it is. */
+const PAGE_READY_TIMEOUT_MS = 1500;
+
+/** The load event fires before the page, its font and its settings are drawn; wait for the renderer's own signal. */
+async function waitForPageReady(win: BrowserWindow) {
+	await Promise.race([
+		win.webContents.executeJavaScript("window.pageReady").catch((err) => log.warn("page ready check failed", err)),
+		new Promise((resolve) => setTimeout(resolve, PAGE_READY_TIMEOUT_MS)),
+	]);
+}
+
 export async function createAppWindow(appOptions?: Partial<WindowOptions>) {
 	// eslint-disable-next-line prefer-const
 	let { parent, path, minHeight, minWidth, maxHeight, maxWidth, height, width, top, showTaskBar, minimizeable, maximizeable, show, type, devtools } =
@@ -313,7 +324,8 @@ export async function createAppWindow(appOptions?: Partial<WindowOptions>) {
 			parent.focus();
 		});
 	}
-	if (shouldShow) {
+	await waitForPageReady(win);
+	if (shouldShow && !win.isDestroyed()) {
 		win.show();
 		win.moveTop();
 	}
