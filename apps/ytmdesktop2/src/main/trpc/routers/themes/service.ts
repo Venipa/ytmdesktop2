@@ -4,6 +4,7 @@ import { onMusicReload } from "@main/lifecycle";
 import SettingsProvider from "@main/trpc/routers/settings/service";
 import chromeAccentCss from "@main/trpc/routers/themes/assets/chrome/accent.scss?inline";
 import chromeBlurCss from "@main/trpc/routers/themes/assets/chrome/blur.scss?inline";
+import chromeFixesCss from "@main/trpc/routers/themes/assets/chrome/fixes.scss?inline";
 import chromeScrollbarCss from "@main/trpc/routers/themes/assets/chrome/scrollbar.scss?inline";
 import chromeThumbnailCss from "@main/trpc/routers/themes/assets/chrome/thumbnail-bg.scss?inline";
 import type { App } from "electron";
@@ -109,6 +110,7 @@ export default class ThemesProvider extends BaseProvider implements AfterInit {
 			themeCss = this.customCss;
 		}
 		const layers = [
+			chromeFixesCss,
 			chromeScrollbarCss,
 			(config.thumbnailBackground ?? true) && chromeThumbnailCss,
 			(config.blur ?? true) && chromeBlurCss,

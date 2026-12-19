@@ -1,0 +1,18 @@
+// Fixes for YouTube Music's own styles. Always injected, first, whatever theme or options are on; themes can override it.
+
+// The dark hover layer on a cover gets the cover's corners: YouTube leaves it square. The covers are 8, 4 and 2px.
+.thumbnail-overlay {
+  overflow: hidden;
+
+  ytmusic-two-row-item-renderer & {
+    border-radius: 8px;
+  }
+
+  ytmusic-responsive-list-item-renderer & {
+    border-radius: 4px;
+  }
+
+  ytmusic-player-queue-item & {
+    border-radius: 2px;
+  }
+}
