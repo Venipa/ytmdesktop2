@@ -46,6 +46,11 @@ export const navigationRouter = router({
 		if (!contents || contents.isDestroyed() || !contents.navigationHistory.canGoBack()) return;
 		contents.navigationHistory.goBack();
 	}),
+	goforward: publicProcedure.mutation(({ ctx }): void => {
+		const contents = provider(ctx, "window").views.youtubeView?.webContents;
+		if (!contents || contents.isDestroyed() || !contents.navigationHistory.canGoForward()) return;
+		contents.navigationHistory.goForward();
+	}),
 	devTools: publicProcedure.mutation(({ ctx }): void => provider(ctx, "navigation").toggleDevTools()),
 	/**
 	 * Open ytmd:// or https music|youtube|youtu.be URL immediately (no ask dialog).

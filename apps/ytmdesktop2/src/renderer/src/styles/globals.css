@@ -125,7 +125,7 @@ span,
 
 	&:disabled,
 	&.disabled {
-		@apply cursor-not-allowed opacity-60 scale-100 hover:bg-transparent;
+		@apply cursor-not-allowed opacity-35 scale-100 hover:bg-transparent;
 	}
 
 	&.control-button-danger:hover {

@@ -1,7 +1,7 @@
 import { cn } from "@renderer/lib/utils";
 import { toAppThumbUrl } from "@shared/media/appThumbUrl";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeftIcon, MaximizeIcon, Minimize2, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, MaximizeIcon, Minimize2, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ToolbarOptions } from "@/components/toolbar-options";
 import { Spinner } from "@/components/ui/spinner";
@@ -23,7 +23,7 @@ function YoutubeToolbarPage() {
 	const track = useTrack();
 	const { updateInfo, downloaded, progress, isPending: updatePending, status, runUpdate } = useUpdater();
 	const { minimize, maximize, quit } = useWindowControls();
-	const { goback } = useNavigation();
+	const { goback, goforward } = useNavigation();
 
 	const [barColor, setBarColor] = useState("");
 	trpc.themes.onTitleBarColor.useSubscription(undefined, { onData: setBarColor });
@@ -31,10 +31,7 @@ function YoutubeToolbarPage() {
 	const cover = coverEnabled ? toAppThumbUrl(track?.meta?.thumbnail) : null;
 
 	const title = useMemo(() => track?.video?.title ?? null, [track]);
-	const canGoBack = useMemo(() => {
-		const nav = state?.navigation;
-		return typeof nav === "object" && nav ? nav.canGoBack : false;
-	}, [state?.navigation]);
+	const navigation = state?.navigation || null;
 
 	return (
 		<div className="h-full overflow-hidden">
@@ -48,14 +45,14 @@ function YoutubeToolbarPage() {
 				{cover ? (
 					<div aria-hidden className="absolute -inset-6 -z-10 bg-cover bg-center opacity-55 blur-lg" style={{ backgroundImage: `url("${cover}")` }} />
 				) : null}
-				<button
-					type="button"
-					className={cn("control-button self-center cursor-pointer", !canGoBack && "disabled")}
-					disabled={!canGoBack}
-					onClick={() => void goback()}
-				>
-					<ArrowLeftIcon />
-				</button>
+				<div className="flex items-center gap-1">
+					<button type="button" aria-label="Back" title="Back" className="control-button" disabled={!navigation?.canGoBack} onClick={() => void goback()}>
+						<ArrowLeftIcon />
+					</button>
+					<button type="button" aria-label="Forward" title="Forward" className="control-button" disabled={!navigation?.canGoForward} onClick={() => void goforward()}>
+						<ArrowRightIcon />
+					</button>
+				</div>
 				<div className="drag flex flex-1 items-center gap-2">
 					{!isDarwin && (
 						<div className="flex items-center gap-1">

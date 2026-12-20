@@ -69,6 +69,10 @@ export function getWindowState(win: BrowserWindow) {
 		height: bounds.height,
 	};
 }
+/** What the title bar's back and forward buttons show. */
+export function readNavigation({ navigationHistory }: WebContents) {
+	return { canGoBack: navigationHistory.canGoBack(), canGoForward: navigationHistory.canGoForward(), index: navigationHistory.getActiveIndex() };
+}
 export function getWindowStateFromContext<
 	T1 extends BrowserWindowViews<{ youtubeView: WebContentsView }> = BrowserWindowViews<{
 		youtubeView: WebContentsView;
@@ -79,11 +83,7 @@ export function getWindowStateFromContext<
 	return {
 		...getWindowState(win),
 		...win.getBounds(),
-		navigation: historyEntry &&
-			new URL(historyEntry.url).hostname === defaultUri.hostname && {
-				canGoBack: youtubeView.webContents.navigationHistory.canGoBack(),
-				index: youtubeView.webContents.navigationHistory.getActiveIndex(),
-			},
+		navigation: historyEntry && new URL(historyEntry.url).hostname === defaultUri.hostname && readNavigation(youtubeView.webContents),
 	};
 }
 const manualSyncEmitter = new Subject<number>();
@@ -106,10 +106,7 @@ export function syncWindowStateToWebContents(win: BrowserWindow) {
 				serverMain.emit("windowState", state);
 			} else {
 				const next = Object.assign({}, state, {
-					navigation: {
-						canGoBack: view.navigationHistory.canGoBack(),
-						index: view.navigationHistory.getActiveIndex(),
-					},
+					navigation: readNavigation(view),
 				});
 				serverMain.emit("windowState", next);
 			}
@@ -155,10 +152,7 @@ export function syncMainWindowStates<
 		ctx.sendToAllViews(
 			"mainWindowState",
 			Object.assign({}, state || {}, {
-				navigation: {
-					canGoBack: ctx.views.youtubeView.webContents.navigationHistory.canGoBack(),
-					index: ctx.views.youtubeView.webContents.navigationHistory.getActiveIndex(),
-				},
+				navigation: readNavigation(ctx.views.youtubeView.webContents),
 			}),
 		);
 	};

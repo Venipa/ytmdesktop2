@@ -1,7 +1,7 @@
 import { AfterInit, BaseProvider, BeforeStart, OnDestroy, OnInit } from "@main/core/baseProvider";
 import { isDevelopment } from "@main/infra/devUtils";
 import { serverMain } from "@main/ipc/serverEvents";
-import { getWindowState, getWindowStateFromContext, pushWindowStates } from "@main/windows/webContentUtils";
+import { getWindowState, getWindowStateFromContext, pushWindowStates, readNavigation } from "@main/windows/webContentUtils";
 import { BrowserWindow, Event, IgnoreMouseEventsOptions, IpcMainEvent, IpcMainInvokeEvent, session } from "electron";
 export const CSPDevHeaders = [
 	`default-src * 'unsafe-inline' 'unsafe-eval'; script-src * 'unsafe-inline' 'unsafe-eval'; connect-src * 'unsafe-inline'; img-src * data: blob: 'unsafe-inline'; media-src * data: blob: 'unsafe-inline'; frame-src *; style-src * 'unsafe-inline';`,
@@ -41,11 +41,7 @@ export default class WindowUtilsProvider extends BaseProvider implements AfterIn
 			return {
 				...state,
 				navigation:
-					(this.views.youtubeView && {
-						canGoBack: this.views.youtubeView.webContents.navigationHistory.canGoBack(),
-						index: this.views.youtubeView.webContents.navigationHistory.getActiveIndex(),
-					}) ||
-					null,
+					(this.views.youtubeView && readNavigation(this.views.youtubeView.webContents)) || null,
 			};
 		} catch (ex) {
 			this.logger.error(ex);
