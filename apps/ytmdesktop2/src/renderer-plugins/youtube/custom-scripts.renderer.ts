@@ -2,6 +2,9 @@ import { trackControls } from "./api-controls.cmds";
 import { getPagePlayerApi } from "./world0/context";
 import type { RendererPluginContext, RendererPluginRegistration } from "./world0/types";
 
+/** How long the settings wait for the first error of an async script. */
+const ASYNC_WAIT_MS = 2000;
+
 type CleanUp = () => void;
 type Bridge = NonNullable<RendererPluginContext["ytmd"]>;
 
@@ -30,7 +33,7 @@ function player() {
 }
 
 /** The `ytmd` object of one script. Everything a helper adds is undone through `cleanUps`. */
-function createScriptApi(file: string, bridge: Bridge, cleanUps: CleanUp[]) {
+function createScriptApi(file: string, bridge: Bridge, cleanUps: CleanUp[], logError: (...args: unknown[]) => void) {
 	const storeKey = (key: string) => `ytmd-script:${file}:${key}`;
 	const on = (event: string, handler: (...args: unknown[]) => void) => {
 		cleanUps.push(bridge.on(event, handler));
@@ -65,7 +68,12 @@ function createScriptApi(file: string, bridge: Bridge, cleanUps: CleanUp[]) {
 				for (const element of document.querySelectorAll(selector)) {
 					if (seen.has(element)) continue;
 					seen.add(element);
-					handler(element);
+					// One bad element must not stop the others.
+					try {
+						handler(element);
+					} catch (error) {
+						logError(`${file}: onElement failed`, error);
+					}
 				}
 			};
 			const observer = new MutationObserver(() => {
@@ -138,28 +146,28 @@ export function createScriptHost(bridge: Bridge, logError: (...args: unknown[]) 
 
 	return {
 		stop,
-		start(file: string, load: (script: ScriptModule) => void): { error: string | null } {
+		async start(file: string, load: (script: ScriptModule) => void): Promise<{ error: string | null }> {
 			stop(file);
 			const cleanUps: CleanUp[] = [];
 			running.set(file, cleanUps);
-			const keep = (result: unknown) => {
-				if (typeof result === "function") cleanUps.push(result as CleanUp);
-				// An async script can be switched off before it is done.
-				if (running.get(file) !== cleanUps) runCleanUps(file, cleanUps);
-			};
-			try {
+			const run = async () => {
 				const script: ScriptModule = {};
 				load(script);
 				if (typeof script.default !== "function") throw new Error("The default export is not a function.");
-				const result = script.default(createScriptApi(file, bridge, cleanUps));
-				if (result instanceof Promise) result.then(keep).catch((error) => logError(`${file}: failed`, error));
-				else keep(result);
+				const result = await script.default(createScriptApi(file, bridge, cleanUps, logError));
+				if (typeof result === "function") cleanUps.push(result as CleanUp);
+				// An async script can be switched off before it is done.
+				if (running.get(file) !== cleanUps) runCleanUps(file, cleanUps);
 				return { error: null };
-			} catch (error) {
+			};
+			const done = run().catch((error) => {
 				logError(`${file}: failed`, error);
-				stop(file);
+				if (running.get(file) === cleanUps) running.delete(file);
+				runCleanUps(file, cleanUps);
 				return { error: error instanceof Error ? error.message : String(error) };
-			}
+			});
+			// An async script may take as long as it wants; only an early error reaches the settings.
+			return Promise.race([done, new Promise<{ error: null }>((resolve) => setTimeout(resolve, ASYNC_WAIT_MS, { error: null }))]);
 		},
 	};
 }

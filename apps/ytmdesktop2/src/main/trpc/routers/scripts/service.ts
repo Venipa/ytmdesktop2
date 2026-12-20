@@ -16,10 +16,15 @@ export interface ScriptInfo {
 	error: string | null;
 }
 
+/** An endless loop in a script freezes the page, and then it never answers. */
+const ANSWER_TIMEOUT_MS = 5000;
+
 /** The user's own .js files for the YouTube Music page. */
 export default class ScriptsProvider extends BaseProvider implements AfterInit {
 	/** What the open page runs: file -> version and error. */
 	private running = new Map<string, { hash: string; error: string | null }>();
+	/** The page stopped answering. Nothing more is sent until it does, or until a new page opens. */
+	private frozen = false;
 	private syncChain: Promise<unknown> = Promise.resolve();
 
 	constructor(private app: App) {
@@ -30,7 +35,11 @@ export default class ScriptsProvider extends BaseProvider implements AfterInit {
 		// A new page starts without scripts.
 		serverMain.on("scripts:ready", (ev: IpcMainEvent) => {
 			if (ev.sender !== this.views.youtubeView?.webContents) return;
-			this.running.clear();
+			// In the queue: a start that is still under way belongs to the old page.
+			this.syncChain = this.syncChain.then(() => {
+				this.running.clear();
+				this.frozen = false;
+			});
 			this.syncOrLog();
 		});
 		this.getProvider("settings").onSettingChange("scripts.enabled", () => this.syncOrLog());
@@ -97,22 +106,28 @@ export default class ScriptsProvider extends BaseProvider implements AfterInit {
 
 		for (const [file, { hash }] of [...this.running]) {
 			if (wanted.get(file)?.hash === hash) continue;
-			this.running.delete(file);
-			await this.runInPage(`window.__YTMD_SCRIPTS__?.stop(${JSON.stringify(file)})`);
+			if (this.frozen) break;
+			try {
+				await this.runInPage(`window.__YTMD_SCRIPTS__?.stop(${JSON.stringify(file)})`);
+				this.running.delete(file);
+			} catch (error) {
+				this.logger.warn(`Could not stop ${file}`, error);
+			}
 		}
 		for (const { file, source, hash } of wanted.values()) {
-			if (!this.running.has(file)) await this.start(file, source, hash);
+			if (!this.frozen && !this.running.has(file)) await this.start(file, source, hash);
 		}
 
 		return scripts.map(({ file, source, hash }) => {
 			const header = readScriptHeader(source);
+			const state = scriptState(hash, allowed[file]);
 			return {
 				file,
 				name: header.name ?? file,
 				description: header.description ?? null,
 				hash,
-				state: scriptState(hash, allowed[file]),
-				error: this.running.get(file)?.error ?? null,
+				state,
+				error: state === "on" ? (this.running.get(file)?.error ?? null) : null,
 			};
 		});
 	}
@@ -136,6 +151,21 @@ export default class ScriptsProvider extends BaseProvider implements AfterInit {
 	private async runInPage(code: string): Promise<{ error: string | null } | undefined> {
 		const contents = this.views.youtubeView?.webContents;
 		if (!contents || contents.isDestroyed() || !contents.getURL().startsWith(defaultUrl)) return undefined;
-		return await contents.executeJavaScript(code);
+		// Not `contents.executeJavaScript`: that one waits until the page has loaded completely, which would count against the time limit.
+		const answer = contents.mainFrame.executeJavaScript(code) as Promise<{ error: string | null } | undefined>;
+		let timer: NodeJS.Timeout | undefined;
+		const timeout = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => {
+				this.frozen = true;
+				// Slow, not stuck: go on with the other scripts.
+				const thaw = () => {
+					this.frozen = false;
+					this.syncOrLog();
+				};
+				answer.then(thaw, thaw);
+				reject(new Error("The script did not answer. Switch it off, then restart the app."));
+			}, ANSWER_TIMEOUT_MS);
+		});
+		return await Promise.race([answer, timeout]).finally(() => clearTimeout(timer));
 	}
 }

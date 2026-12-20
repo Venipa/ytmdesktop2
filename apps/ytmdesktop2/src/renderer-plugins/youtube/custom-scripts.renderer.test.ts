@@ -20,12 +20,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it("undoes helpers and the returned clean-up when a script stops", () => {
+it("undoes helpers and the returned clean-up when a script stops", async () => {
 	const scripts = host();
 	const cleanUp = vi.fn(() => {
 		throw new Error("broken clean-up");
 	});
-	const result = scripts.start("a.js", (script) => {
+	const result = await scripts.start("a.js", (script) => {
 		script.default = (ytmd) => {
 			ytmd.css("a");
 			ytmd.onSong(() => undefined);
@@ -42,15 +42,18 @@ it("undoes helpers and the returned clean-up when a script stops", () => {
 	expect(styles).toEqual([]);
 });
 
-it("keeps other scripts running when one crashes, and leaves nothing of the crashed one", () => {
+it.each([
+	["throws", () => { throw new Error("oops"); }],
+	["rejects", async () => { throw new Error("oops"); }],
+])("leaves nothing of a script that %s, and keeps the others", async (_, fail) => {
 	const scripts = host();
-	scripts.start("good.js", (script) => {
+	await scripts.start("good.js", (script) => {
 		script.default = (ytmd) => ytmd.css("good");
 	});
-	const result = scripts.start("bad.js", (script) => {
+	const result = await scripts.start("bad.js", (script) => {
 		script.default = (ytmd) => {
 			ytmd.css("bad");
-			throw new Error("oops");
+			return fail();
 		};
 	});
 	expect(result).toEqual({ error: "oops" });
@@ -60,11 +63,26 @@ it("keeps other scripts running when one crashes, and leaves nothing of the cras
 it("cleans up an async script that was switched off before it finished", async () => {
 	const scripts = host();
 	const cleanUp = vi.fn();
-	scripts.start("a.js", (script) => {
+	const started = scripts.start("a.js", (script) => {
 		script.default = async () => cleanUp;
 	});
 	scripts.stop("a.js");
-	await Promise.resolve();
-	await Promise.resolve();
+	await started;
 	expect(cleanUp).toHaveBeenCalledOnce();
+});
+
+it("goes on with the other elements when one fails", async () => {
+	const elements = [1, 2, 3];
+	vi.stubGlobal("document", { documentElement: {}, querySelectorAll: () => elements.map(Object) });
+	vi.stubGlobal("MutationObserver", class { observe() {} });
+	const handled: number[] = [];
+	const result = await host().start("a.js", (script) => {
+		script.default = (ytmd) =>
+			ytmd.onElement("a", (element) => {
+				if (Number(element) === 1) throw new Error("bad element");
+				handled.push(Number(element));
+			});
+	});
+	expect(result).toEqual({ error: null });
+	expect(handled).toEqual([2, 3]);
 });
