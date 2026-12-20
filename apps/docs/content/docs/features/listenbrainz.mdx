@@ -1,0 +1,19 @@
+---
+title: ListenBrainz
+description: Send your listens to ListenBrainz
+---
+
+Connect your [ListenBrainz](https://listenbrainz.org) account so YTMDesktop2 can show what you are playing and save your listens.
+
+## Setup
+
+1. Copy your **user token** from [listenbrainz.org/settings](https://listenbrainz.org/settings/).
+2. Open **Settings → Scrobbling**, paste it under **ListenBrainz** and click **Connect**.
+
+## Notes
+
+- A listen counts by the same rules as [Last.fm](/docs/features/lastfm): half the song or four minutes, whichever is shorter. Songs under 30 seconds are skipped.
+- ListenBrainz and Last.fm work on their own or together.
+- Switching ListenBrainz off keeps the token. **Disconnect** deletes it.
+- The token is kept in an [encrypted store](/docs/internals/encrypted-stores).
+- Listens are not saved for later: a song that ends while you are offline is not sent.

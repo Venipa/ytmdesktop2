@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { serverMain } from "@main/ipc/serverEvents";
+import { combineScrobblers, type Scrobbler } from "@main/lib/scrobbler";
 import { getAppWindows, getLifecycleContext, getYoutubeView, onAfterInit, requireAppWindows } from "@main/lifecycle";
 import { thumbnailCache } from "@main/services/thumbnailCache";
 import type SettingsProvider from "@main/trpc/routers/settings/service";
@@ -663,11 +664,7 @@ export class TrackService {
 	}, TrackService.EXTERNAL_TRACK_DEBOUNCE_MS);
 
 	private async pushLastFm(track: TrackData, opts?: { forceNowPlaying?: boolean }) {
-		const lastfm = this.getLastFm();
-		if (!lastfm) {
-			this.logger.warn("lastfm provider missing — skip now-playing");
-			return;
-		}
+		const lastfm = this.scrobbler;
 
 		const lastfmState = lastfm.getState();
 		const videoId = track.video.videoId;
@@ -797,34 +794,23 @@ export class TrackService {
 		const firstArtistOnly = !!(this.getProvider("settings") as SettingsProvider).get<boolean>("lastfm.firstArtistOnly", false);
 		if (!pending || !mergeLateLastFmMeta(pending.track, track, firstArtistOnly)) return;
 		this.logger.debug("lastfm late byline meta", pending.videoId);
-		const lastfm = this.getLastFm();
-		if (!lastfm?.getState().connected) return;
+		const lastfm = this.scrobbler;
+		if (!lastfm.getState().connected) return;
 		await lastfm.handleTrackStart(pending.track, { force: true, epoch: pending.epoch });
 	}
 
-	private getLastFm() {
-		return this.getProvider("lastfm") as
-			| {
-					getState: () => { connected: boolean; processing: boolean; error?: boolean };
-					handleTrackStart: (
-						track: TrackData,
-						opts?: { force?: boolean; epoch?: number },
-					) => Promise<void>;
-					handleTrackChange: (
-						track: TrackData,
-						opts?: { epoch?: number },
-					) => Promise<boolean>;
-			  }
-			| undefined;
-	}
+	/** Last.fm and ListenBrainz behind one interface: both follow the same listen session. */
+	private readonly scrobbler = combineScrobblers(() => [
+		this.getProvider("lastfm") as Scrobbler | undefined,
+		this.getProvider("listenbrainz") as Scrobbler | undefined,
+	]);
 
 	/** Same listen session still active — re-push Now Playing without new scrobble timer. */
 	private async refreshLastFmNowPlaying(
 		reason: string,
 		meta?: { pausedMs?: number; track?: TrackData },
 	) {
-		const lastfm = this.getLastFm();
-		if (!lastfm) return;
+		const lastfm = this.scrobbler;
 		const lastfmState = lastfm.getState();
 		if (!lastfmState.connected || lastfmState.processing) return;
 		const td = this.trackData;
@@ -887,8 +873,8 @@ export class TrackService {
 		if (this.lastFmListenInFlight) return;
 		this.lastFmListenInFlight = true;
 		try {
-			const lastfm = this.getLastFm();
-			if (!lastfm?.getState().connected) return;
+			const lastfm = this.scrobbler;
+			if (!lastfm.getState().connected) return;
 			const td = trackOverride ?? this.trackData;
 			if (!td?.video?.videoId) return;
 
@@ -985,8 +971,8 @@ export class TrackService {
 	) {
 		const pending = this.pendingScrobble;
 		if (!pending) return;
-		const lastfm = this.getLastFm();
-		if (!lastfm?.getState().connected) return;
+		const lastfm = this.scrobbler;
+		if (!lastfm.getState().connected) return;
 
 		this.pendingScrobble = null;
 		this.clearScrobbleTimer();

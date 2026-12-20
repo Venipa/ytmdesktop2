@@ -114,6 +114,11 @@ const defaultSettings = {
 		enabled: false,
 		firstArtistOnly: false,
 	} as LastFMSettings,
+	/** The user token is in the encrypted store, not here: the YouTube page can read settings. */
+	listenbrainz: {
+		enabled: false,
+		name: null as string | null,
+	},
 	shortcuts: {
 		enabled: true,
 		binds: {} as Record<string, string | null>,

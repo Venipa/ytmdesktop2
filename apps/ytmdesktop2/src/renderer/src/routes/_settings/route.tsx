@@ -58,7 +58,7 @@ export const Route = createFileRoute("/_settings")({
 const tabs = {
 	generic: { to: "/", label: "Generic", icon: RiSettings3Line },
 	discord: { to: "/discord", label: "Discord", icon: RiDiscordLine },
-	lastfm: { to: "/lastfm", label: "Last.fm", icon: RiAlbumLine },
+	lastfm: { to: "/lastfm", label: "Scrobbling", icon: RiAlbumLine },
 	experiments: { to: "/experiments", label: "Experiments", icon: RiFlaskLine },
 	about: { to: "/about", label: "About", icon: RiInformationLine },
 } as const;

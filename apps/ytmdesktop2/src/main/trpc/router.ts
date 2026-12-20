@@ -8,6 +8,7 @@ import { chromecastRouter } from "@main/trpc/routers/chromecast";
 import { discordRouter } from "@main/trpc/routers/discord";
 import { experimentsRouter } from "@main/trpc/routers/experiments";
 import { lastfmRouter } from "@main/trpc/routers/lastfm";
+import { listenbrainzRouter } from "@main/trpc/routers/listenbrainz";
 import { lyricsRouter } from "@main/trpc/routers/lyrics";
 import { navigationRouter } from "@main/trpc/routers/navigation";
 import { settingsRouter } from "@main/trpc/routers/settings";
@@ -37,6 +38,7 @@ export const appRouter = router({
 	trayView: trayViewRouter,
 	themes: themesRouter,
 	lastfm: lastfmRouter,
+	listenbrainz: listenbrainzRouter,
 	lyrics: lyricsRouter,
 	chromecast: chromecastRouter,
 	window: windowRouter,
