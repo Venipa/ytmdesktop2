@@ -1,5 +1,6 @@
 import { createFetch } from "@better-fetch/fetch";
 import { createHash } from "crypto";
+import { net } from "electron";
 
 const API_ROOT = "https://ws.audioscrobbler.com/2.0";
 const USER_AGENT = "ytmd (github.com/Venipa/ytmdesktop2)";
@@ -7,6 +8,8 @@ const USER_AGENT = "ytmd (github.com/Venipa/ytmdesktop2)";
 const lastfmFetch = createFetch({
 	baseURL: API_ROOT,
 	throw: false as const,
+	// Follows the system proxy, Node's `fetch` does not.
+	customFetchImpl: (input, init) => net.fetch(String(input), init),
 	headers: {
 		"user-agent": USER_AGENT,
 	},

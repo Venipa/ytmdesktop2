@@ -1,4 +1,5 @@
 import type { TrackData } from "@shared/track/trackData";
+import { net } from "electron";
 
 const API_ROOT = "https://api.listenbrainz.org/1";
 const TIMEOUT_MS = 15_000;
@@ -30,8 +31,9 @@ export function listenPayload(track: TrackData, type: "playing_now" | "single", 
 	};
 }
 
+/** `net.fetch` follows the system proxy, Node's `fetch` does not. */
 async function request<T>(path: string, token: string, body?: unknown): Promise<T> {
-	const response = await fetch(API_ROOT + path, {
+	const response = await net.fetch(API_ROOT + path, {
 		method: body ? "POST" : "GET",
 		headers: { Authorization: `Token ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
 		body: body ? JSON.stringify(body) : undefined,
