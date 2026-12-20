@@ -671,6 +671,8 @@ export class TrackService {
 		if (!videoId) return;
 		if (!lastfmState.connected || lastfmState.processing) {
 			this.logger.debug("lastfm push skipped", { videoId, lastfmState });
+			// Another song while nothing is connected: the old listen must not be sent later, and must count when played again.
+			if (!relatedVideoIds(track).some((id) => this.lastLastFmRelatedIds.has(id))) this.resetListenSession();
 			return;
 		}
 
@@ -777,6 +779,15 @@ export class TrackService {
 		}
 	}
 
+	private resetListenSession() {
+		this.pendingScrobble = null;
+		this.clearScrobbleTimer();
+		this.clearPostScrobbleNpTimer();
+		this.lastLastFmRelatedIds.clear();
+		this.lastLastFmTrackId = null;
+		this.lastFmPausedAt = null;
+	}
+
 	/** True when Last.fm needs a push: new related set, new counterpart id, or ATV upgrade. */
 	private trackNeedsLastFm(track: TrackData): boolean {
 		return trackNeedsLastFmPush({
@@ -874,7 +885,10 @@ export class TrackService {
 		this.lastFmListenInFlight = true;
 		try {
 			const lastfm = this.scrobbler;
-			if (!lastfm.getState().connected) return;
+			if (!lastfm.getState().connected) {
+				this.resetListenSession();
+				return;
+			}
 			const td = trackOverride ?? this.trackData;
 			if (!td?.video?.videoId) return;
 
@@ -888,15 +902,9 @@ export class TrackService {
 						progress: pending.maxProgress,
 						duration,
 					});
-					this.pendingScrobble = null;
-					this.clearScrobbleTimer();
 				}
 			}
-
-			this.clearPostScrobbleNpTimer();
-			this.lastLastFmRelatedIds.clear();
-			this.lastLastFmTrackId = null;
-			this.lastFmPausedAt = null;
+			this.resetListenSession();
 
 			const track = structuredClone(td);
 			track.meta.startedAt = Date.now() / 1000;
