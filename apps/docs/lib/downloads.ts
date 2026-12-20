@@ -1,4 +1,4 @@
-import { repoUrl } from "./shared";
+import { repoUrl } from "./shared.ts";
 
 export interface ReleaseAsset {
   name: string;
@@ -312,7 +312,7 @@ export function getDownloadLabel(asset: ReleaseAsset): DownloadLabel {
       platform: "linux",
       arch,
       title: "Linux Flatpak",
-      description: asset.name,
+      description: arch === "arm64" ? "arm64" : "x64",
     };
   }
 
@@ -423,29 +423,6 @@ export function formatReleaseDate(isoDate: string): string {
     month: "short",
     day: "numeric",
   }).format(new Date(isoDate));
-}
-
-export function getReleaseNotes(body: string | null, maxItems: number | null = 6): string[] {
-  if (!body) {
-    return [];
-  }
-
-  const notes = body
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((line) =>
-      line
-        .replace(/^#+\s*/, "")
-        .replace(/^[-*+]\s+/, "")
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[*_`~]/g, "")
-        .trim(),
-    )
-    .filter((line) => line.length > 0 && !/^changes$/i.test(line));
-
-  return maxItems == null ? notes : notes.slice(0, maxItems);
 }
 
 /** Release titles repeat the tag ("v1.8.6 - ..."); drop it where the tag is already shown. */

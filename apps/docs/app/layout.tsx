@@ -3,11 +3,11 @@ import { Banner } from "fumadocs-ui/components/banner";
 import { assetPath } from "@/lib/paths";
 import { appDescription, appName, appTagline, siteUrl } from "@/lib/shared";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import Script from "next/script";
 import "./global.css";
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
 });
 
@@ -57,7 +57,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`dark ${inter.className}`}
+      className={`dark ${geist.className}`}
       style={{ colorScheme: "dark" }}
       suppressHydrationWarning
     >

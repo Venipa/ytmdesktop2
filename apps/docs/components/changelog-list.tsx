@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { RELEASE_CHANNEL_LABELS, RELEASE_CHANNELS, type ReleaseChannel } from "@/lib/downloads";
 import { ArrowUpRightIcon } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 export interface ChangelogRelease {
   tag: string;
@@ -13,7 +13,7 @@ export interface ChangelogRelease {
   date: string;
   prerelease: boolean;
   channel: ReleaseChannel | null;
-  notes: string[];
+  notes: ReactNode;
 }
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -109,22 +109,7 @@ function ReleaseRow({ release }: { release: ChangelogRelease }) {
         {release.name !== release.tag ? (
           <h2 className="text-xl font-semibold tracking-tight text-balance">{release.name}</h2>
         ) : null}
-        {release.notes.length > 0 ? (
-          <ul
-            className={cn(
-              "list-disc space-y-2 pl-4 leading-relaxed text-fd-muted-foreground marker:text-fd-border",
-              release.name !== release.tag && "mt-4",
-            )}
-          >
-            {release.notes.map((note, index) => (
-              <li key={`${index}-${note}`} className="max-w-prose text-pretty">
-                {note}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-fd-muted-foreground">No release notes.</p>
-        )}
+        <div className={cn(release.name !== release.tag && "mt-4")}>{release.notes}</div>
         <a
           href={release.url}
           target="_blank"

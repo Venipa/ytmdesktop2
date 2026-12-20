@@ -23,7 +23,6 @@ export {
   getDownloadLabel,
   getLatestReleaseUrl,
   getReleaseChannel,
-  getReleaseNotes,
   getRepositoryUrl,
   getReleasesUrl,
   groupDownloadsByPlatform,
@@ -143,7 +142,8 @@ export async function listReleases(options?: {
       const { data: batch, error } = await githubRepoFetch<GitHubReleaseResponse[]>("/releases", {
         query: { per_page: 30, page },
       });
-      if (error || !batch?.length) {
+      if (error) throw new Error(`GitHub releases, page ${page}: ${error.status} ${error.statusText}`);
+      if (!batch?.length) {
         break;
       }
 
@@ -157,8 +157,10 @@ export async function listReleases(options?: {
         break;
       }
     }
-  } catch {
-    return releases;
+  } catch (error) {
+    // Half a changelog must not go live; the last good site stays up instead.
+    if (process.env.GITHUB_PAGES === "true") throw error;
+    console.error(error);
   }
 
   return releases;

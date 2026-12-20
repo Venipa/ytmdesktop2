@@ -1,3 +1,4 @@
+import { faqs } from "@/lib/faq";
 import { appDescription, appName, repoUrl, siteUrl } from "@/lib/shared";
 
 export function siteOrigin(): string {
@@ -54,6 +55,10 @@ export function homeJsonLd(): Record<string, unknown> {
         downloadUrl: `${repo}/releases/latest`,
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
       },
     ],
   };

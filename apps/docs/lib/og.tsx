@@ -16,7 +16,7 @@ type OgLogoFormat = 'svg' | 'png';
 /** Screenshot: in-context capture. Render: fixed wide chrome. Render-auto: chrome sized to image aspect. */
 export type OgImageType = 'screenshot' | 'render' | 'render-auto';
 
-const OG_FONT_FAMILY = 'Inter';
+const OG_FONT_FAMILY = 'Geist';
 const DEFAULT_OG_IMAGE = '/images/player-full.png';
 
 type OgFontWeight = 500 | 600 | 700 | 800;
@@ -110,7 +110,7 @@ async function loadOgFonts(): Promise<
   return Promise.all(
     weights.map(async (weight) => ({
       name: OG_FONT_FAMILY,
-      data: await readFile(join(fontsDir, `inter-latin-${weight}-normal.woff`)),
+      data: await readFile(join(fontsDir, `geist-latin-${weight}-normal.woff`)),
       weight,
       style: 'normal' as const,
     })),

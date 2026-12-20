@@ -5,7 +5,7 @@ import { FullSearchTrigger, SearchTrigger } from "fumadocs-ui/layouts/shared/slo
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { DiscordIcon, GitHubIcon } from "@/components/icons";
-import { HeroDownloadButton } from "@/components/release-download-panel";
+import { DownloadButton } from "@/components/download";
 import { cn } from "@/lib/cn";
 import type { LatestRelease } from "@/lib/downloads";
 import { HERO_DOWNLOAD_ID } from "@/lib/shared";
@@ -67,7 +67,7 @@ export function HomeNav({
         className={cn(
           "mx-auto flex h-11 items-center gap-1 rounded-full border px-2 transition-[max-width,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
           scrolled
-            ? "max-w-3xl border-fd-border bg-fd-background/75 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.35)] backdrop-blur-xl"
+            ? "max-w-3xl border-fd-border bg-black/45 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.35)] backdrop-blur-xl"
             : "max-w-6xl border-transparent bg-transparent",
         )}
       >
@@ -92,7 +92,7 @@ export function HomeNav({
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-          <FullSearchTrigger className={cn("hidden w-44 rounded-full", !scrolled && "md:flex")} />
+          <FullSearchTrigger className={cn("hidden w-44 rounded-full transition-none", !scrolled && "md:flex")} />
           <SearchTrigger
             className={cn(
               "rounded-full text-fd-muted-foreground hover:text-fd-foreground",
@@ -121,7 +121,7 @@ export function HomeNav({
             <GitHubIcon className="size-4" />
             {stars ? <span className="hidden text-xs tabular-nums sm:inline">{stars}</span> : null}
           </a>
-          <HeroDownloadButton
+          <DownloadButton
             release={release}
             fallbackUrl={downloadUrl}
             short

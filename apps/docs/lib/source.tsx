@@ -56,8 +56,11 @@ export const source = loader({
 
           node.name = (
             <span className="inline-flex items-center gap-2">
-              <span>{node.name}</span>
-              <span className="rounded-full border border-fd-border bg-fd-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-fd-muted-foreground">
+              <span key="name">{node.name}</span>
+              <span
+                key="badge"
+                className="rounded-full border border-fd-border bg-fd-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-fd-muted-foreground"
+              >
                 {badge}
               </span>
             </span>

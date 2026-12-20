@@ -1,8 +1,9 @@
 import { ChangelogList } from "@/components/changelog-list";
 import { JsonLd } from "@/components/json-ld";
+import { ReleaseNotes } from "@/components/release-notes";
 import { cn } from "@/lib/cn";
 import { releaseTitle, resolveReleaseChannel } from "@/lib/downloads";
-import { formatReleaseDate, getReleaseNotes, getReleasesUrl, listReleases } from "@/lib/github";
+import { formatReleaseDate, getReleasesUrl, listReleases } from "@/lib/github";
 import { absolutePageUrl, changelogJsonLd } from "@/lib/seo";
 import { appName } from "@/lib/shared";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
@@ -64,7 +65,7 @@ export default async function ChangelogPage() {
             date: formatReleaseDate(release.published_at),
             prerelease: release.prerelease === true,
             channel: resolveReleaseChannel(release),
-            notes: getReleaseNotes(release.body, null),
+            notes: <ReleaseNotes body={release.body} heading="h3" />,
           }))}
         />
       )}

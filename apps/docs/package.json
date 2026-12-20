@@ -7,6 +7,7 @@
     "build": "next build",
     "build:pages": "node ./scripts/build-pages.mjs",
     "start": "serve out",
+    "test": "node --test",
     "types:check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
@@ -15,15 +16,23 @@
     "fumadocs-core": "^16.14.0",
     "fumadocs-mdx": "^15.2.2",
     "fumadocs-ui": "^16.14.0",
+    "hast-util-to-jsx-runtime": "^2.3.6",
     "lucide-react": "^1.28.0",
     "motion": "^13.5.1",
     "next": "^16.3.0",
     "node-vibrant": "^4.0.4",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.17",

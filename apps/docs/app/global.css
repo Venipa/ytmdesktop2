@@ -2,9 +2,13 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
+/* Build caches hold pieces of class names; Tailwind would turn them into broken CSS. */
+@source not "../.next";
+@source not "../out";
+
 /*
   Mapped from apps/ytmdesktop2 renderer theme (oklch, hue ~322).
-  Brand accent from app logo (#8B1CC3).
+  Buttons and links are neutral: color comes from the logo and the album demos.
 */
 @theme {
   --color-fd-background: oklch(1 0 0);
@@ -16,13 +20,13 @@
   --color-fd-card: oklch(0.985 0 0);
   --color-fd-card-foreground: oklch(0.145 0.008 326);
   --color-fd-border: oklch(0.922 0.005 325.62);
-  --color-fd-primary: #8b1cc3;
+  --color-fd-primary: oklch(0.145 0.008 326);
   --color-fd-primary-foreground: oklch(0.985 0 0);
   --color-fd-secondary: oklch(0.96 0.003 325.6);
   --color-fd-secondary-foreground: oklch(0.212 0.019 322.12);
   --color-fd-accent: oklch(0.96 0.003 325.6);
   --color-fd-accent-foreground: oklch(0.212 0.019 322.12);
-  --color-fd-ring: #8b1cc3;
+  --color-fd-ring: oklch(0.145 0.008 326);
 }
 
 .dark {
@@ -35,17 +39,85 @@
   --color-fd-card: oklch(0.182 0.019 322.12);
   --color-fd-card-foreground: oklch(0.985 0 0);
   --color-fd-border: oklch(1 0 0 / 10%);
-  --color-fd-primary: #a855d4;
-  --color-fd-primary-foreground: oklch(0.985 0 0);
+  --color-fd-primary: oklch(0.985 0 0);
+  --color-fd-primary-foreground: oklch(0.145 0.008 326);
   --color-fd-secondary: oklch(0.263 0.024 320.12);
   --color-fd-secondary-foreground: oklch(0.985 0 0);
   --color-fd-accent: oklch(0.263 0.024 320.12);
   --color-fd-accent-foreground: oklch(0.985 0 0);
-  --color-fd-ring: #c084e0;
+  --color-fd-ring: oklch(0.985 0 0);
 }
 
 html {
   scrollbar-gutter: stable;
+}
+
+/* Release notes: prose in the size of the cards around them. */
+.release-notes {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-fd-muted-foreground);
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
+  :is(h3, h4) {
+    margin: 20px 0 6px;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--color-fd-foreground);
+  }
+  :is(p, ul) {
+    margin-block: 8px;
+  }
+  li {
+    margin-block: 4px;
+  }
+  /* "anywhere" would break short table headings in the middle of a word. */
+  table {
+    overflow-wrap: break-word;
+  }
+  pre {
+    white-space: pre-wrap;
+  }
+  small {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+  }
+  summary {
+    width: fit-content;
+    margin-top: 20px;
+    color: var(--color-fd-foreground);
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+/* Questions and release notes open with a height transition where the browser supports it. */
+.fold {
+  interpolate-size: allow-keywords;
+}
+
+.fold::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    content-visibility 200ms allow-discrete;
+}
+
+.fold[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold::details-content {
+    transition: none;
+  }
 }
 
 html > body[data-scroll-locked] {

@@ -67,7 +67,12 @@ jobs:
           count="$(gh api "repos/${{ github.repository }}" --jq '.stargazers_count' || true)"
           echo "count=${count}" >> "$GITHUB_OUTPUT"
 
-      # Build fetches GitHub releases (stable + prerelease beta/alpha) via GITHUB_TOKEN
+      - name: Run docs tests
+        working-directory: apps/docs
+        run: pnpm test
+
+      # Build fetches GitHub releases (stable + prerelease beta/alpha) via GITHUB_TOKEN.
+      # It fails when GitHub does not answer, so the last good site stays live.
       - name: Build static site
         working-directory: apps/docs
         run: pnpm run build:pages
@@ -81,15 +86,6 @@ jobs:
           REPO_TITLE: YTMDesktop2
           REPO_BRANCH: ${{ github.event.repository.default_branch }}
           REPO_STARS: ${{ steps.stars.outputs.count }}
-
-      # Release fetch fails soft (empty list); skip the deploy so the last good site stays live.
-      # Keep the text in sync with the empty state in apps/docs/app/(home)/changelog/page.tsx.
-      - name: Guard against empty release data
-        run: |
-          if grep -q 'No releases found' apps/docs/out/changelog/index.html; then
-            echo "::error::Release data is empty (GitHub API failure?); skipping deploy."
-            exit 1
-          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

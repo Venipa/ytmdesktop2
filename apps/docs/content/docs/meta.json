@@ -1,4 +1,37 @@
 {
   "title": "Documentation",
-  "pages": ["index", "install", "features", "api", "integrations", "internals", "build"]
+  "pages": [
+    "---Start---",
+    "index",
+    "install",
+    "features/index",
+    "---Look---",
+    "features/themes",
+    "features/display",
+    "features/dpi",
+    "features/ui-enhancements",
+    "features/experiments",
+    "---Listening---",
+    "features/lyrics",
+    "features/tray-view",
+    "features/shortcuts",
+    "features/shared-links",
+    "features/userscript",
+    "features/scripts",
+    "features/mini-player",
+    "---Connect---",
+    "features/lastfm",
+    "features/listenbrainz",
+    "features/discord",
+    "features/obs",
+    "integrations/index",
+    "integrations/streamdeck",
+    "integrations/remote",
+    "---Developers---",
+    "api/index",
+    "api/authentication",
+    "api/routes",
+    "build",
+    "internals"
+  ]
 }

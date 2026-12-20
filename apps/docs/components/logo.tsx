@@ -13,7 +13,7 @@ export function Logo({ className, size = 24, showText = true }: LogoProps) {
   return (
     <span className={cn('inline-flex items-center gap-2 font-medium', className)}>
       <Image
-        src={assetPath('/logo.png')}
+        src={assetPath('/logo-72.png')}
         alt=""
         width={size}
         height={size}
