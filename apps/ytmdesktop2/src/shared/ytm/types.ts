@@ -10,6 +10,7 @@ export type YtmEmitEvent =
 	| "track:title-change"
 	| "app.loadEnd"
 	| "nav:queue-change"
+	| "scripts:ready"
 	| (string & {});
 
 /** Main -> plugin push channels. */

@@ -12,6 +12,7 @@ import type listenbrainzProvider from "@routers/listenbrainz/service";
 import type lyricsProvider from "@routers/lyrics/service";
 import type mediaControlProvider from "@routers/mediaControl/service";
 import type navigationProvider from "@routers/navigation/service";
+import type scriptsProvider from "@routers/scripts/service";
 import type settingsProvider from "@routers/settings/service";
 import type shortcutProvider from "@routers/shortcut/service";
 import type startupProvider from "@routers/startup/service";
@@ -39,6 +40,7 @@ export interface ServiceTypeMap {
   "lyrics": lyricsProvider;
   "mediaControl": mediaControlProvider;
   "navigation": navigationProvider;
+  "scripts": scriptsProvider;
   "settings": settingsProvider;
   "shortcut": shortcutProvider;
   "startup": startupProvider;

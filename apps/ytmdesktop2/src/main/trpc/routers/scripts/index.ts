@@ -1,0 +1,1 @@
+export { scriptsRouter } from "./router";

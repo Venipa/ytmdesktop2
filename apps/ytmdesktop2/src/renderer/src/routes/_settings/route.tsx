@@ -2,6 +2,7 @@ import {
 	RiAlbumLine,
 	RiArrowRightSLine,
 	RiChatQuoteLine,
+	RiCodeSLine,
 	RiCodeSSlashLine,
 	RiCommandLine,
 	RiComputerLine,
@@ -60,6 +61,7 @@ const tabs = {
 	discord: { to: "/discord", label: "Discord", icon: RiDiscordLine },
 	lastfm: { to: "/lastfm", label: "Scrobbling", icon: RiAlbumLine },
 	experiments: { to: "/experiments", label: "Experiments", icon: RiFlaskLine },
+	scripts: { to: "/scripts", label: "Scripts", icon: RiCodeSLine },
 	about: { to: "/about", label: "About", icon: RiInformationLine },
 } as const;
 
@@ -339,6 +341,7 @@ function SettingsLayout() {
 									<SettingsNavItem {...tabs.lastfm} />
 									<ApiIntegrationsNav />
 									<SettingsNavItem {...tabs.experiments} />
+									<SettingsNavItem {...tabs.scripts} />
 									<SettingsNavItem {...tabs.about} />
 								</SidebarMenu>
 							</SidebarGroupContent>

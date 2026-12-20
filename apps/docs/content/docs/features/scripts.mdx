@@ -1,0 +1,61 @@
+---
+title: Custom scripts
+description: Add your own JavaScript to YouTube Music
+---
+
+**Settings → Scripts** runs your own `.js` files on the YouTube Music page. It is off by default.
+
+<Callout type="warn">
+A script can do anything you can do on YouTube Music, with your account. Only run scripts you trust. It cannot change app settings, open files on your computer or run on Google's sign-in pages.
+</Callout>
+
+## Add a script
+
+1. Open **Settings → Scripts** and switch on **Allow custom scripts**.
+2. Click **Open folder** and put your `.js` file there (`Documents/ytmdesktop/scripts`).
+3. Go back to the settings and switch the script on. It starts right away.
+
+A new file stays off until you switch it on. When a file changes, it stays off until you allow the new version.
+
+## Example
+
+```js title="clean-sidebar.js"
+// @name        Clean sidebar
+// @description Hides the small text under playlists
+
+export default function (ytmd) {
+  ytmd.css("ytmusic-guide-entry-renderer .subtitle { display: none; }");
+
+  ytmd.onSong(({ title, artist }) => {
+    console.log("Now playing:", title, "by", artist);
+  });
+
+  ytmd.onKey("g", () => ytmd.player.next());
+
+  const timer = setInterval(() => console.log("Still here"), 60_000);
+
+  // Runs when you switch the script off. Helpers clean up by themselves.
+  return () => clearInterval(timer);
+}
+```
+
+- The `@name` and `@description` lines are shown in the settings. Without them you see the file name.
+- `export default` is needed. The app calls your function with the `ytmd` object.
+- Return a function to undo what you did yourself. If something is still left behind, click **Reload**.
+- `import` does not work, so keep everything in one file. Tampermonkey's `GM_…` functions are missing too.
+
+## Helpers
+
+| Helper | What it does |
+| --- | --- |
+| `ytmd.css(text)` | Adds styles |
+| `ytmd.onSong(fn)` | Runs for the current song and every new one, with `id`, `title` and `artist` |
+| `ytmd.onElement(selector, fn)` | Runs once for every matching element, also for ones that appear later |
+| `ytmd.onKey(key, fn)` | Runs when you press a key in the app. Not while you type, and not with Ctrl, Alt or Cmd |
+| `ytmd.player` | `play()`, `pause()`, `next()`, `previous()`, `seek(seconds)` |
+| `ytmd.store.get(key)`, `ytmd.store.set(key, value)` | Values that stay after a restart, separate for every script |
+| `ytmd.settings.get(key)` | Reads `player.*`, `volumeRatio.*` and `app.cpuTamer` |
+
+`ytmd.player` throws an error until the player has loaded.
+
+YouTube can rename parts of its page at any time. Then a script that uses them stops working until you change it.

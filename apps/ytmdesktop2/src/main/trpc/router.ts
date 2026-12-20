@@ -11,6 +11,7 @@ import { lastfmRouter } from "@main/trpc/routers/lastfm";
 import { listenbrainzRouter } from "@main/trpc/routers/listenbrainz";
 import { lyricsRouter } from "@main/trpc/routers/lyrics";
 import { navigationRouter } from "@main/trpc/routers/navigation";
+import { scriptsRouter } from "@main/trpc/routers/scripts";
 import { settingsRouter } from "@main/trpc/routers/settings";
 import { shortcutRouter } from "@main/trpc/routers/shortcut";
 import { themesRouter } from "@main/trpc/routers/themes";
@@ -44,6 +45,7 @@ export const appRouter = router({
 	window: windowRouter,
 	discord: discordRouter,
 	experiments: experimentsRouter,
+	scripts: scriptsRouter,
 	shortcut: shortcutRouter,
 });
 

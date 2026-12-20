@@ -4,6 +4,7 @@ import { defaultUri, defaultUrl, isDevelopment } from "@main/infra/devUtils";
 import { serverMain } from "@main/ipc/serverEvents";
 import { stringifyJson } from "@main/lib/json";
 import { createYmlStore } from "@main/lib/store/createYmlStore";
+import type { AllowedScript } from "@main/trpc/routers/scripts/source";
 import type { ThemesConfig } from "@main/trpc/routers/themes/types";
 import { trackService } from "@main/trpc/routers/track";
 import eventNames from "@shared/constants/eventNames";
@@ -127,6 +128,13 @@ const defaultSettings = {
 		/** The user read the warning on the Experiments page. */
 		accepted: false,
 		flags: {} as ExperimentFlags,
+	},
+	scripts: {
+		enabled: false,
+		/** The user read the warning on the Scripts page. */
+		accepted: false,
+		/** By file name. A file runs only in the version the user switched on. */
+		files: {} as Record<string, AllowedScript>,
 	},
 };
 
