@@ -20,6 +20,11 @@ const PUSH_ALLOWLIST = new Set<string>([
 	"css.thumbnail-accent",
 ]);
 
+/** Settings the YouTube page may read. Everything else (API, accounts, paths) stays out of its reach. */
+function isPageSetting(key: unknown): boolean {
+	return typeof key === "string" && (key === "app.cpuTamer" || /^(player|volumeRatio)(\.|$)/.test(key));
+}
+
 function assertEmitAllowed(event: string): void {
 	if (EMIT_ALLOWLIST.has(event)) return;
 	throw new Error(`ytmd.emit blocked: ${event}`);
@@ -41,11 +46,7 @@ export interface PreloadYtmdHost extends YtmPageBridge {
  * Build bridge used by page (`contextBridge`) and preload plugins.
  * Page surface is allowlisted; preload host keeps full IPC for cmds.
  */
-export function createYtmdBridge(settingsProvider: {
-	getAll: (...args: unknown[]) => Promise<unknown>;
-	get: (...args: unknown[]) => Promise<unknown>;
-	set: (key: string, value: unknown) => void;
-}): PreloadYtmdHost {
+export function createYtmdBridge(settingsProvider: { get: (...args: unknown[]) => Promise<unknown> }): PreloadYtmdHost {
 	const onInternal = (event: string, handler: (...args: unknown[]) => void): (() => void) => {
 		const wrapped = (_ev: Electron.IpcRendererEvent, ...args: unknown[]) => handler(...args);
 		ipcRenderer.on(event, wrapped);
@@ -65,12 +66,18 @@ export function createYtmdBridge(settingsProvider: {
 		},
 		on(event: YtmPushEvent, handler: (...args: unknown[]) => void): () => void {
 			assertPushAllowed(String(event));
+			if (event === "settingsProvider.change") {
+				return onInternal(event, (key, ...values) => {
+					if (isPageSetting(key)) handler(key, ...values);
+				});
+			}
 			return onInternal(String(event), handler);
 		},
 		settings: {
-			getAll: () => settingsProvider.getAll({}),
-			get: (key: string) => settingsProvider.get(key),
-			set: (key: string, value: unknown) => settingsProvider.set(key, value),
+			get: async (key: string) => {
+				if (!isPageSetting(key)) throw new Error(`ytmd.settings.get blocked: ${key}`);
+				return await settingsProvider.get(key);
+			},
 		},
 		onInternal,
 		sendInternal,

@@ -26,8 +26,7 @@ export interface YtmPageBridge {
 	emit(event: YtmEmitEvent, ...args: unknown[]): void;
 	on(event: YtmPushEvent, handler: (...args: unknown[]) => void): () => void;
 	settings: {
-		getAll(): Promise<unknown>;
+		/** Only `player.*`, `volumeRatio.*` and `app.cpuTamer`. */
 		get(key: string): Promise<unknown>;
-		set(key: string, value: unknown): void;
 	};
 }

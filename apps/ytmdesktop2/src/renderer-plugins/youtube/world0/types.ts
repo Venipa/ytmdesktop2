@@ -7,9 +7,8 @@ export interface RendererPluginContext {
 		emit(event: string, ...args: unknown[]): void;
 		on(event: string, handler: (...args: unknown[]) => void): () => void;
 		settings: {
-			getAll(): Promise<unknown>;
+			/** Only `player.*`, `volumeRatio.*` and `app.cpuTamer` (see preload/ytmd-bridge.ts). */
 			get(key: string): Promise<unknown>;
-			set(key: string, value: unknown): void;
 		};
 	} | null;
 	log: {

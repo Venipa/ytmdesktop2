@@ -32,7 +32,7 @@ YouTube view runs with `contextIsolation: true`.
 
 - **Preload plugins** use `PluginContext` (`ytmd`, `api`, `domUtils`, `onSettingsChange`). Do not touch Electron `ipcRenderer` from plugin code.
 - **Page-world hooks** live in `*.renderer.ts` (default export with `id`) and run via the world-0 host IIFE (built by electron-vite sidecar). Prefer this for `playerApi` listeners and DOM that must see page prototypes. Declare the same object on `definePlugin({ renderer })` for docs/meta.
-- Page world only sees `window.ytmd` (narrow allowlisted bridge). Do not expect `window.api`, `window.ipcRenderer`, or `electronTRPC` in the YouTube Music DevTools page console.
+- Page world only sees `window.ytmd` (narrow allowlisted bridge). It can read `player.*`, `volumeRatio.*` and `app.cpuTamer` settings, and cannot change any. Do not expect `window.api`, `window.ipcRenderer`, or `electronTRPC` in the YouTube Music DevTools page console.
 - One-off main-world scripts must use `domUtils.createAndRunScript` (YTM Trusted Types block page `script.textContent` / bare eval).
 - Main process services call `YtmClient.cmd` / `YtmClient.push` / `YtmClient.isReady` instead of raw `plugins:...` channel strings.
 
