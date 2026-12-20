@@ -100,7 +100,7 @@ export function queryPlayerBar(): YtmPlayerBar | null {
 	return document.querySelector("ytmusic-player-bar");
 }
 
-function isShuffleOn(bar: YtmPlayerBar | null, store: YtmStoreLike | null): boolean {
+export function isShuffleOn(bar: YtmPlayerBar | null, store: YtmStoreLike | null): boolean {
 	if (bar?.hasAttribute("shuffle-on")) return true;
 	return !!store?.getState()?.queue?.shuffleEnabled;
 }

@@ -36,13 +36,14 @@ export type TrackState = {
 	liked: boolean;
 	disliked: boolean;
 	loop: boolean;
+	shuffle: boolean;
 	startedAt: number;
 	percentage: number;
 	eventType: "state" | "progress";
 	accent: string | null;
 };
 
-type TrackControlResponse = { isPlaying: boolean; time: number; loop?: boolean };
+type TrackControlResponse = { isPlaying: boolean; time: number; loop?: boolean; shuffle?: boolean };
 
 type TrackEntry = { id: string } & TrackData;
 
@@ -106,6 +107,7 @@ const stateEmitKey = (state: TrackState): string =>
 		state.liked ? 1 : 0,
 		state.disliked ? 1 : 0,
 		state.loop ? 1 : 0,
+		state.shuffle ? 1 : 0,
 		state.accent ?? "",
 		state.eventType,
 		Math.floor(state.duration),
@@ -267,7 +269,9 @@ export class TrackService {
 	}
 
 	async shuffleTrack(): Promise<TrackControlResponse> {
-		return await this.executeCommand<TrackControlResponse>("shuffle");
+		const result = await this.executeCommand<TrackControlResponse>("shuffle");
+		if (typeof result?.shuffle === "boolean") this.patchTrackState({ shuffle: result.shuffle });
+		return result;
 	}
 
 	async volumeTrack(data?: { volume?: number }): Promise<{ volume: number }> {
@@ -335,6 +339,7 @@ export class TrackService {
 				liked: false,
 				disliked: false,
 				loop: false,
+				shuffle: false,
 				startedAt: Date.now() / 1000,
 				percentage: 0,
 				eventType: "state",
@@ -391,6 +396,7 @@ export class TrackService {
 			if (patch.eventType !== undefined) state.eventType = patch.eventType;
 			if (patch.playing !== undefined) state.playing = patch.playing;
 			if (patch.loop !== undefined) state.loop = patch.loop;
+			if (patch.shuffle !== undefined) state.shuffle = patch.shuffle;
 		} else {
 			if (patch.playing !== undefined) state.playing = patch.playing;
 			if (patch.progress !== undefined) state.progress = patch.progress;
@@ -399,6 +405,7 @@ export class TrackService {
 			if (patch.liked !== undefined) state.liked = patch.liked;
 			if (patch.disliked !== undefined) state.disliked = patch.disliked;
 			if (patch.loop !== undefined) state.loop = patch.loop;
+			if (patch.shuffle !== undefined) state.shuffle = patch.shuffle;
 			if (patch.startedAt !== undefined) state.startedAt = patch.startedAt;
 			if (patch.percentage !== undefined) state.percentage = patch.percentage;
 			if (patch.eventType !== undefined) state.eventType = patch.eventType;
@@ -1034,7 +1041,7 @@ export class TrackService {
 		}
 	}
 
-	async onPlayStateChange(_ev: unknown, isPlaying: boolean, progressSeconds: number = 0, loop?: boolean) {
+	async onPlayStateChange(_ev: unknown, isPlaying: boolean, progressSeconds: number = 0, loop?: boolean, shuffle?: boolean) {
 		if (!this.trackData?.meta) return;
 		const duration = Number(this.trackData.meta.duration);
 		const progress = Number(progressSeconds) || 0;
@@ -1048,6 +1055,7 @@ export class TrackService {
 			state.duration = duration;
 			state.eventType = "state";
 			if (typeof loop === "boolean") state.loop = loop;
+			if (typeof shuffle === "boolean") state.shuffle = shuffle;
 		});
 
 		if (!isPlaying) {
@@ -1080,7 +1088,7 @@ export class TrackService {
 		await discordProvider?.updateTrackProgress?.(isPlaying, progressSeconds, immediate);
 	}
 
-	async onPlayStateProgress(_ev: unknown, isPlaying: boolean, progressSeconds: number = 0, loop?: boolean) {
+	async onPlayStateProgress(_ev: unknown, isPlaying: boolean, progressSeconds: number = 0, loop?: boolean, shuffle?: boolean) {
 		if (!this.trackData?.meta) return;
 		const duration = Number(this.trackData.meta.duration);
 		const progress = Number(progressSeconds) || 0;
@@ -1093,6 +1101,7 @@ export class TrackService {
 			state.duration = duration;
 			state.eventType = "progress";
 			if (typeof loop === "boolean") state.loop = loop;
+			if (typeof shuffle === "boolean") state.shuffle = shuffle;
 		});
 		// Sole progress→Last.fm path (1s onProgressHandler must not also call this)
 		this.noteProgressForLastFm(progress, duration, isPlaying);

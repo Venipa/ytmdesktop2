@@ -1,10 +1,10 @@
 import { artistsFromBylineRuns, bylineRunsForVideo, rendererVideoId, type YtmBylineRun } from "@shared/ytm/byline";
 import type { PlayerApi } from "ytm-client-api";
-import { isRepeatOn, queryPlayerBar } from "./api-controls.cmds";
+import { isRepeatOn, isShuffleOn, queryPlayerBar } from "./api-controls.cmds";
 import { getPagePlayerApi } from "./world0/context";
 import type { RendererPluginRegistration } from "./world0/types";
 import { readCounterpartVideoId } from "./ytm-counterpart";
-import { readPlayingItem } from "./ytm-store";
+import { readPlayingItem, resolveYtmStore } from "./ytm-store";
 
 type PlayerEventTarget = {
 	addEventListener?: (event: string, handler: (...args: never[]) => void) => void;
@@ -204,6 +204,9 @@ const trackPlayerRenderer: RendererPluginRegistration = {
 		let lastPlaying: boolean | null = null;
 		let lastProgressBucket = -1;
 		let lastLoop: boolean | null = null;
+		let lastShuffle: boolean | null = null;
+		let unsubStore: (() => void) | undefined;
+		let storeTimer: ReturnType<typeof setTimeout> | null = null;
 		let hookedPlayPlayer: PlayerApi | null = null;
 
 		const clearBylinePoll = () => {
@@ -302,13 +305,18 @@ const trackPlayerRenderer: RendererPluginRegistration = {
 			}
 		};
 
+		const readShuffle = () => isShuffleOn(queryPlayerBar(), resolveYtmStore());
+
 		const emitPlayState = (channel: string, playing: boolean, progress: number, loop: boolean) => {
+			unsubStore ??= resolveYtmStore()?.subscribe?.(onStoreChange);
+			const shuffle = readShuffle();
 			const progressBucket = Math.floor((Number(progress) || 0) * 4);
-			if (playing === lastPlaying && progressBucket === lastProgressBucket && loop === lastLoop) return;
+			if (playing === lastPlaying && progressBucket === lastProgressBucket && loop === lastLoop && shuffle === lastShuffle) return;
 			lastPlaying = playing;
 			lastProgressBucket = progressBucket;
 			lastLoop = loop;
-			ctx.ytmd?.emit(channel, playing, progress, loop);
+			lastShuffle = shuffle;
+			ctx.ytmd?.emit(channel, playing, progress, loop, shuffle);
 		};
 
 		const isPlaying = (player: PlayerApi) => {
@@ -335,6 +343,15 @@ const trackPlayerRenderer: RendererPluginRegistration = {
 				/* ignore */
 			}
 			emitPlayState("track:play-state", isPlaying(player), time, readLoop(player));
+		};
+
+		/** A paused player sends no events, so repeat and shuffle clicks are read from the store. Delayed: the bar updates after it. */
+		const onStoreChange = () => {
+			storeTimer ??= setTimeout(() => {
+				storeTimer = null;
+				const player = getPagePlayerApi() ?? playerApi;
+				if (player && (readLoop(player) !== lastLoop || readShuffle() !== lastShuffle)) onStateChange();
+			}, 50);
 		};
 
 		const hookPlayPlayer = () => {
@@ -375,6 +392,8 @@ const trackPlayerRenderer: RendererPluginRegistration = {
 			disposed = true;
 			if (firstPollTimer !== null) clearTimeout(firstPollTimer);
 			clearBylinePoll();
+			if (storeTimer !== null) clearTimeout(storeTimer);
+			unsubStore?.();
 			try {
 				asEventTarget(hookedInfoPlayer)?.removeEventListener?.(
 					"onVideoDataChange",

@@ -31,6 +31,7 @@ function sameState(a: TrackState | null, b: TrackState | null): boolean {
 		a.liked === b.liked &&
 		a.disliked === b.disliked &&
 		a.loop === b.loop &&
+		a.shuffle === b.shuffle &&
 		a.accent === b.accent &&
 		a.eventType === b.eventType &&
 		Math.floor(a.duration) === Math.floor(b.duration)

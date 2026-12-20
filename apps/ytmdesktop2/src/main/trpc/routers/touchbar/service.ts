@@ -99,7 +99,7 @@ export default class TouchbarProvider extends BaseProvider implements AfterInit 
 					track()
 						.repeat()
 						.then((repeat) => {
-							const on = !!repeat;
+							const on = !!repeat.loop;
 							repeatButton.label = on ? emotes.repeatOn : emotes.repeatOff;
 							repeatButton.backgroundColor = touchBarBg(on ? emoteColors.repeat : emoteColorsOff.repeat);
 						});
@@ -111,7 +111,7 @@ export default class TouchbarProvider extends BaseProvider implements AfterInit 
 					track()
 						.shuffle()
 						.then((shuffle) => {
-							const on = !!shuffle;
+							const on = !!shuffle.shuffle;
 							shuffleButton.label = on ? emotes.shuffleOn : emotes.shuffleOff;
 							shuffleButton.backgroundColor = touchBarBg(on ? emoteColors.shuffle : emoteColorsOff.shuffle);
 						});

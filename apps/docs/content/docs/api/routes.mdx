@@ -224,6 +224,8 @@ curl http://127.0.0.1:13091/track/state \
   "duration": 213,
   "liked": false,
   "disliked": false,
+  "loop": false,
+  "shuffle": true,
   "startedAt": 1710000000.123,
   "percentage": 19.95,
   "eventType": "progress",
@@ -300,7 +302,7 @@ curl -X POST http://127.0.0.1:13091/track/next \
 
 ### `POST /track/repeat` / `POST /track/shuffle`
 
-Cycles / toggles YouTube Music UI controls. Same `{ isPlaying, time }` shape.
+Cycles / toggles YouTube Music UI controls. Returns `{ isPlaying, time }` plus the new state: `loop` for repeat, `shuffle` for shuffle. Both are also in [`GET /track/state`](#get-trackstate).
 
 ### `POST /track/seek`
 
