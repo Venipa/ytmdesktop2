@@ -141,6 +141,7 @@ export class TrackService {
 		startedAt: number;
 		epoch: number;
 	} | null = null;
+	private songWaitsForPlay = false;
 	/** Prevent double startFreshLastFmListen from parallel IPC. */
 	private lastFmListenInFlight = false;
 	private lastFmNotedTrackId: string | null = null;
@@ -844,6 +845,11 @@ export class TrackService {
 	 */
 	private noteProgressForLastFm(progressSec: number, durationSec: number, isPlaying: boolean) {
 		if (!isPlaying) return;
+		if (this.songWaitsForPlay && this.trackData) {
+			const track = structuredClone(this.trackData);
+			track.meta.startedAt = Date.now() / 1000;
+			void this.onSongStart(track);
+		}
 		const id = this.lookupTrackId;
 		const sameTrack = !!id && id === this.lastFmNotedTrackId;
 		const pendingMax =
@@ -858,8 +864,10 @@ export class TrackService {
 		this.maybeScrobbleFromProgress(progressSec, durationSec);
 	}
 
-	/** New song (different related set) — start NP + scrobble session. */
+	/** New song (different related set) — start NP + scrobble session. A song that is loaded but paused waits until it plays. */
 	private async onSongStart(track: TrackData): Promise<void> {
+		this.songWaitsForPlay = !this.playing;
+		if (this.songWaitsForPlay) return;
 		this.logger.debug("lastfm onSongStart", track.video.videoId);
 		await this.pushLastFm(track);
 	}
