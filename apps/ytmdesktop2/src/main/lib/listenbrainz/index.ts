@@ -39,7 +39,10 @@ async function request<T>(path: string, token: string, body?: unknown): Promise<
 		body: body ? JSON.stringify(body) : undefined,
 		signal: AbortSignal.timeout(TIMEOUT_MS),
 	});
-	if (!response.ok) throw Object.assign(new Error(`ListenBrainz HTTP ${response.status}`), { status: response.status });
+	if (!response.ok) {
+		const { error = "" } = (await response.json().catch(() => ({}))) as { error?: string };
+		throw Object.assign(new Error(`ListenBrainz HTTP ${response.status} ${error}`), { status: response.status, reason: error });
+	}
 	return (await response.json()) as T;
 }
 

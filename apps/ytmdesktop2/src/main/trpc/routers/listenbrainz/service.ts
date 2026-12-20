@@ -1,19 +1,20 @@
-import { BaseProvider, type OnInit } from "@main/core/baseProvider";
+import { type AfterInit, BaseProvider, type OnInit } from "@main/core/baseProvider";
 import { LISTENBRAINZ_KEYTAR_TOKEN } from "@main/lib/keytar";
 import { listenPayload, submitListen, validateToken } from "@main/lib/listenbrainz";
 import type { Scrobbler } from "@main/lib/scrobbler";
 import secureStore from "@main/lib/secureStore";
+import IPC_EVENT_NAMES from "@shared/constants/eventNames";
 import { lastFmListenKey } from "@shared/track/lastfmTrackSession";
 import type { TrackData } from "@shared/track/trackData";
 import type { App } from "electron";
 
 export type ListenBrainzConnectResult = "connected" | "invalid" | "unreachable";
 
-export default class ListenBrainzProvider extends BaseProvider implements OnInit, Scrobbler {
+export default class ListenBrainzProvider extends BaseProvider implements OnInit, AfterInit, Scrobbler {
 	private token: string | null = null;
 	private lastListenKey: string | null = null;
-	/** ListenBrainz refused the stored token. */
-	private rejected = false;
+	/** Why the last send did not work, in words for the settings. */
+	private problem: string | null = null;
 	/** Keeps "playing now" and listens in order. */
 	private writeChain: Promise<unknown> = Promise.resolve();
 
@@ -25,6 +26,11 @@ export default class ListenBrainzProvider extends BaseProvider implements OnInit
 		this.token = await secureStore.get<string>(LISTENBRAINZ_KEYTAR_TOKEN);
 	}
 
+	/** The title bar can ask before the token is loaded. */
+	AfterInit() {
+		this.sendStatus();
+	}
+
 	getState() {
 		return { connected: !!this.token && !!this.getProvider("settings").get("listenbrainz.enabled", false), processing: false };
 	}
@@ -33,8 +39,18 @@ export default class ListenBrainzProvider extends BaseProvider implements OnInit
 		return {
 			hasToken: !!this.token,
 			name: this.getProvider("settings").get<string | null>("listenbrainz.name", null),
-			rejected: this.rejected,
+			problem: this.problem,
 		};
+	}
+
+	private sendStatus() {
+		this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LISTENBRAINZ_STATUS, this.getStatus());
+	}
+
+	private setProblem(problem: string | null) {
+		if (this.problem === problem) return;
+		this.problem = problem;
+		this.sendStatus();
 	}
 
 	async connect(token: string): Promise<ListenBrainzConnectResult> {
@@ -48,14 +64,14 @@ export default class ListenBrainzProvider extends BaseProvider implements OnInit
 		if (!name) return "invalid";
 		await secureStore.set(LISTENBRAINZ_KEYTAR_TOKEN, token);
 		this.token = token;
-		this.rejected = false;
+		this.problem = null;
 		this.save(true, name);
 		return "connected";
 	}
 
 	async disconnect() {
 		this.token = null;
-		this.rejected = false;
+		this.problem = null;
 		await secureStore.delete(LISTENBRAINZ_KEYTAR_TOKEN);
 		this.save(false, null);
 	}
@@ -65,6 +81,7 @@ export default class ListenBrainzProvider extends BaseProvider implements OnInit
 		settings.set("listenbrainz.enabled", enabled);
 		settings.set("listenbrainz.name", name);
 		settings.saveToDrive();
+		this.sendStatus();
 	}
 
 	private async send(track: TrackData, type: "playing_now" | "single"): Promise<boolean> {
@@ -76,10 +93,11 @@ export default class ListenBrainzProvider extends BaseProvider implements OnInit
 		this.writeChain = run.catch(() => undefined);
 		try {
 			await run;
-			this.rejected = false;
+			if (token === this.token) this.setProblem(null);
 			return true;
 		} catch (err) {
-			if ((err as { status?: number }).status === 401 && token === this.token) this.rejected = true;
+			// ListenBrainz says why, e.g. that the account has no verified email address.
+			if (token === this.token) this.setProblem((err as { reason?: string }).reason || "The last listen was not sent.");
 			this.logger.error(err);
 			return false;
 		}

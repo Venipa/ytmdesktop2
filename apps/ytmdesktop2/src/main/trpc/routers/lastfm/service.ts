@@ -270,12 +270,6 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 	async handleLastFMState() {
 		return this.getState();
 	}
-	async handleLastFMProfile() {
-		if (!this.client?.isConnected()) return;
-		const username = this.client.getName() || this.getProvider("settings")?.instance.lastfm.name;
-		if (!username) return;
-		return await shell.openExternal(`https://www.last.fm/user/${encodeURIComponent(username)}/`);
-	}
 	async handleLastFMAuth() {
 		return await this.authorizeSession("connect")
 			.then(() => true)
@@ -309,15 +303,6 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 			});
 	}
 
-	async handleLastFMToggle(_, state: boolean) {
-		if (state === undefined) return null;
-		const settings = this.getProvider("settings");
-		// Setting change drives connect/disconnect via onSettingChange
-		settings.set("lastfm.enabled", !!state);
-		settings.saveToDrive();
-		return this.getState();
-	}
-
 	private artistOf(track: TrackData): string {
 		const firstArtistOnly = !!this.getProvider("settings").get<boolean>("lastfm.firstArtistOnly", false);
 		return lastFmArtist(track, firstArtistOnly);
@@ -346,7 +331,6 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 		}
 		this.lastNowPlayingKey = listenKey;
 		this.logger.debug("isAlbum", !!track.music?.album);
-		this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, "start");
 		await this.enqueueWrite(async () => {
 			try {
 				const d = await this.client!.updateNowPlaying({
@@ -357,11 +341,9 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 				});
 				this.logger.debug(stringifyJson(d));
 				this.sendState();
-				this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, true);
 			} catch (err) {
 				this.logger.error(err);
 				this.sendState();
-				this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, false);
 			}
 		});
 	}
@@ -380,7 +362,6 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 		}
 		this.lastScrobbledKey = listenKey;
 		this.logger.debug("isAlbum", !!track.music?.album);
-		this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, "change");
 		await this.enqueueWrite(async () => {
 			try {
 				const d = await this.client!.scrobble({
@@ -392,11 +373,9 @@ export default class LastFMProvider extends BaseProvider implements AfterInit, O
 				});
 				this.logger.debug(stringifyJson(d));
 				this.sendState();
-				this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, true);
 			} catch (err) {
 				this.logger.error(err);
 				this.sendState();
-				this.windowContext.sendToAllViews(IPC_EVENT_NAMES.LAST_FM_SUBMIT_STATE, false);
 			}
 		});
 		return true;

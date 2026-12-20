@@ -1,11 +1,12 @@
 import { RiHeadphoneLine } from "@remixicon/react";
 import { type FormEvent, useState } from "react";
+import { ConnectedAs } from "@/components/connected-as";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
 import { SettingsFeature, SettingsFeatureIcon, SettingsGroup, SettingsRow } from "@/components/settings-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { useSettingsState } from "@/hooks/use-settings";
+import { useListenBrainz } from "@/hooks/use-listenbrainz";
 import { trpc } from "@/lib/trpc";
 
 const CONNECT_ERRORS = {
@@ -14,24 +15,20 @@ const CONNECT_ERRORS = {
 } as const;
 
 export function ListenBrainzGroup() {
-	const utils = trpc.useUtils();
-	const [enabled] = useSettingsState<boolean>("listenbrainz.enabled", false);
+	const { enabled, status } = useListenBrainz();
 	const [token, setToken] = useState("");
 	const [error, setError] = useState<string | null>(null);
-	const { data: status } = trpc.listenbrainz.status.useQuery();
-	const refresh = () => utils.listenbrainz.status.invalidate();
 	const connect = trpc.listenbrainz.connect.useMutation({
 		onSuccess: (result) => {
 			if (result !== "connected") return setError(CONNECT_ERRORS[result]);
 			setToken("");
-			return refresh();
 		},
 		// the token has characters that no ListenBrainz token has
 		onError: () => setError(CONNECT_ERRORS.invalid),
 	});
-	const disconnect = trpc.listenbrainz.disconnect.useMutation({ onSuccess: refresh });
+	const disconnect = trpc.listenbrainz.disconnect.useMutation();
 	const hasToken = !!status?.hasToken;
-	const problem = error ?? (status?.rejected ? "Token refused. Disconnect and enter a new one." : null);
+	const problem = error ?? status?.problem;
 
 	const submit = (ev: FormEvent) => {
 		ev.preventDefault();
@@ -65,7 +62,7 @@ export function ListenBrainzGroup() {
 									{problem}
 								</span>
 							) : hasToken ? (
-								<span className="text-green-500">{status?.name ? `Connected as ${status.name}` : "Connected"}</span>
+								<ConnectedAs name={status?.name} profile="https://listenbrainz.org/user/" />
 							) : (
 								<a href="https://listenbrainz.org/settings/" target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">Get your token</a>
 							)

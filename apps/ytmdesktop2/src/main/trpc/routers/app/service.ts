@@ -187,12 +187,13 @@ export default class AppProvider extends BaseProvider implements AfterInit, Befo
     setSentryEnabled(!!value);
   }
 
-  /** Open / focus settings BrowserWindow. */
-  async openSettingsWindow() {
+  /** Open / focus settings BrowserWindow, on `page` (a settings route) when given. */
+  async openSettingsWindow(page?: string) {
     let settingsWindow = this.views.settingsWindow as any as BrowserWindow;
     const parent = this.windowContext.main;
     try {
       if (settingsWindow && !settingsWindow.isDestroyed()) {
+        if (page) void settingsWindow.webContents.executeJavaScript(`location.hash = ${JSON.stringify(page)}`);
         centerWindowOnParent(settingsWindow, parent);
         settingsWindow.show();
         settingsWindow.moveTop();
@@ -204,6 +205,7 @@ export default class AppProvider extends BaseProvider implements AfterInit, Befo
       }
       this.settingsWindowOpenPromise = createAppWindow({
         parent,
+        path: page,
         height: 640,
         minHeight: 540,
         minimizeable: false,
