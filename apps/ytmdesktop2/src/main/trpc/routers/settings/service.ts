@@ -73,6 +73,8 @@ const defaultSettings = {
 		skipDisliked: false,
 		/** Prefetch the next YTM queue batch before the loaded list ends. */
 		queueContinue: true,
+		/** Never let YouTube pause with "Continue watching?". */
+		keepPlaying: false,
 		/** `ask` = confirm dialog; `play` = open watch immediately */
 		deepLinkOpen: "ask" as "ask" | "play",
 		/** Rewrite YTM “Copy link” clipboard URLs to `ytmd://` */

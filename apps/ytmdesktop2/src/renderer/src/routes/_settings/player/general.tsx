@@ -34,6 +34,9 @@ function PlayerGeneralSettingsPage() {
 				>
 					Continue long queues
 				</SettingsCheckbox>
+				<SettingsCheckbox configKey="player.keepPlaying" description="Stops YouTube from pausing to ask if you are still there.">
+					Skip "Continue watching?"
+				</SettingsCheckbox>
 				<SettingsCheckbox
 					configKey="volumeRatio.enabled"
 					description="Use an exponential volume curve for finer control than the default linear slider."
