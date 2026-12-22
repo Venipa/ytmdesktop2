@@ -1,5 +1,5 @@
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
-import { type PointerEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,11 @@ export function TrayVolumeControl({ accent, disabled }: TrayVolumeControlProps) 
 	const loadedRef = useRef(false);
 	const lastHeardRef = useRef(100);
 	const trackRef = useRef<HTMLDivElement>(null);
+	const sentRef = useRef<number | null>(null);
+	const pendingRef = useRef(0);
+	const frameRef = useRef(0);
+
+	useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
 
 	function ensureVolume() {
 		if (loadedRef.current) return;
@@ -24,6 +29,7 @@ export function TrayVolumeControl({ accent, disabled }: TrayVolumeControlProps) 
 			.then((next) => {
 				if (typeof next?.volume !== "number") return;
 				setVolumeState(next.volume);
+				sentRef.current = next.volume;
 				if (next.volume > 0) lastHeardRef.current = next.volume;
 			})
 			.catch(() => {
@@ -35,7 +41,25 @@ export function TrayVolumeControl({ accent, disabled }: TrayVolumeControlProps) 
 		const clamped = Math.max(0, Math.min(100, Math.round(next)));
 		setVolumeState(clamped);
 		if (clamped > 0) lastHeardRef.current = clamped;
-		void setVolume({ volume: clamped }).catch(() => {});
+		// Pointer moves fire far faster than YTM applies volume: send at most once per frame, and only changes.
+		pendingRef.current = clamped;
+		if (frameRef.current) return;
+		frameRef.current = requestAnimationFrame(() => {
+			frameRef.current = 0;
+			const value = pendingRef.current;
+			if (value === sentRef.current) return;
+			sentRef.current = value;
+			void setVolume({ volume: value }).catch(() => {
+				sentRef.current = null;
+			});
+		});
+	}
+
+	function onKeyDown(ev: KeyboardEvent<HTMLDivElement>) {
+		const step = ev.key === "ArrowRight" ? 5 : ev.key === "ArrowLeft" ? -5 : 0;
+		if (!step) return;
+		ev.preventDefault();
+		commit(volume + step);
 	}
 
 	function onScrub(clientX: number) {
@@ -82,6 +106,10 @@ export function TrayVolumeControl({ accent, disabled }: TrayVolumeControlProps) 
 				disabled && "pointer-events-none opacity-50",
 			)}
 			onPointerEnter={ensureVolume}
+			// Re-read on the next hover: the volume may change in the main window meanwhile.
+			onPointerLeave={() => {
+				if (!draggingRef.current) loadedRef.current = false;
+			}}
 			onFocusCapture={ensureVolume}
 		>
 			<button
@@ -118,6 +146,7 @@ export function TrayVolumeControl({ accent, disabled }: TrayVolumeControlProps) 
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
 					onPointerUp={onPointerUp}
+					onKeyDown={onKeyDown}
 				>
 					<span className="absolute top-1/2 right-0 left-0 h-1 -translate-y-1/2 rounded-full bg-foreground/15" />
 					<span

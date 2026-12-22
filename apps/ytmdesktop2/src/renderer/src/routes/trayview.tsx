@@ -5,7 +5,7 @@ import { intervalToDuration } from "date-fns";
 import { clamp } from "lodash-es";
 import { ArrowLeftIcon, GripVerticalIcon, ListMusicIcon, PinIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ButtonHTMLAttributes, type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import LikeIcon from "@/assets/icons/like.svg?react";
 import NextIcon from "@/assets/icons/next.svg?react";
 import PauseIcon from "@/assets/icons/pause.svg?react";
@@ -278,7 +278,6 @@ function TrayViewPage() {
 	const track = useTrack();
 	const playState = useTrackState();
 	const [trackBusy, setTrackBusy] = useState(false);
-	const [trackAccent, setTrackAccent] = useState<string | null>(null);
 	const playStateRef = useRef(playState);
 	playStateRef.current = playState;
 
@@ -372,29 +371,8 @@ function TrayViewPage() {
 	const artist = track?.video?.author ?? "";
 	const hasLike = typeof playState?.liked === "boolean";
 	const hasDislike = typeof playState?.disliked === "boolean";
-	const liveAccent = trackAccent || playState?.accent || null;
+	const liveAccent = playState?.accent || null;
 	const { src: artSrc, accent: displayAccent } = useAlignedArtDisplay(thumbnail, liveAccent);
-
-	useEffect(() => {
-		if (!thumbnail) {
-			setTrackAccent(null);
-			return;
-		}
-		let cancelled = false;
-		void utils.track.accent
-			.fetch()
-			.then((clr) => {
-				if (!cancelled) setTrackAccent(clr || null);
-			})
-			.catch(() => {
-				if (!cancelled) setTrackAccent(null);
-			});
-		return () => {
-			cancelled = true;
-		};
-		// utils.track.accent identity churns every render — only re-fetch on thumbnail.
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
-	}, [thumbnail]);
 
 	const time = useMemo((): { current: string; end: string; pct: number } | null => {
 		const progress = playState?.progress;
@@ -428,6 +406,7 @@ function TrayViewPage() {
 	function likeToggle() {
 		if (typeof playStateRef.current?.liked !== "boolean") return;
 		const next = !playStateRef.current.liked;
+		const before = { liked: playStateRef.current.liked, disliked: playStateRef.current.disliked };
 		patchPlayState(utils, { liked: next, ...(next ? { disliked: false } : {}) });
 		setTrackBusy(true);
 		return like({ liked: next })
@@ -436,12 +415,14 @@ function TrayViewPage() {
 					patchPlayState(utils, { liked, ...(liked ? { disliked: false } : {}) });
 				}
 			})
+			.catch(() => patchPlayState(utils, before))
 			.finally(() => setTrackBusy(false));
 	}
 
 	function dislikeToggle() {
 		if (typeof playStateRef.current?.disliked !== "boolean") return;
 		const next = !playStateRef.current.disliked;
+		const before = { liked: playStateRef.current.liked, disliked: playStateRef.current.disliked };
 		patchPlayState(utils, { disliked: next, ...(next ? { liked: false } : {}) });
 		setTrackBusy(true);
 		return dislike({ disliked: next })
@@ -450,6 +431,7 @@ function TrayViewPage() {
 					patchPlayState(utils, { disliked, ...(disliked ? { liked: false } : {}) });
 				}
 			})
+			.catch(() => patchPlayState(utils, before))
 			.finally(() => setTrackBusy(false));
 	}
 
@@ -517,22 +499,32 @@ function TrayViewPage() {
 		if (seekTimeRef.current) seekTimeRef.current.textContent = currentTimeLabel;
 	}
 
-	function setCurrentTime(ev: MouseEvent<HTMLDivElement>) {
+	/** `at` maps the duration (seconds) and current progress to the target second. */
+	function seekTo(at: (duration: number, progress: number) => number) {
 		if (trackBusy) return;
 		const current = playStateRef.current;
 		if (!current) return;
-		const el = ev.currentTarget;
-		const rect = el.getBoundingClientRect();
-		const percSelected = (ev.clientX - rect.left) / rect.width;
 		const duration = current.duration || Number(track?.meta?.duration) || 0;
 		if (duration <= 0) return;
-		const seekTime = clamp(duration * percSelected, 0, duration) * 1000;
+		const seekTime = clamp(at(duration, current.progress ?? 0), 0, duration) * 1000;
 		setTrackBusy(true);
 		void seek({ time: seekTime, type: "seek" })
 			.then(() => {
 				patchPlayState(utils, { progress: seekTime / 1000, duration });
 			})
 			.finally(() => setTrackBusy(false));
+	}
+
+	function setCurrentTime(ev: MouseEvent<HTMLDivElement>) {
+		const rect = ev.currentTarget.getBoundingClientRect();
+		seekTo((duration) => duration * ((ev.clientX - rect.left) / rect.width));
+	}
+
+	function handleSeekKey(ev: KeyboardEvent<HTMLDivElement>) {
+		const step = ev.key === "ArrowRight" ? 5 : ev.key === "ArrowLeft" ? -5 : 0;
+		if (!step) return;
+		ev.preventDefault();
+		seekTo((_, progress) => progress + step);
 	}
 
 	return (
@@ -633,6 +625,7 @@ function TrayViewPage() {
 									!track && "pointer-events-none opacity-40",
 								)}
 								onClick={setCurrentTime}
+								onKeyDown={handleSeekKey}
 								onMouseMove={handleSeekHover}
 								onMouseEnter={handleSeekEnter}
 								onMouseLeave={clearSeekHover}
