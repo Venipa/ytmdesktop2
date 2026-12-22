@@ -45,7 +45,6 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 	}
 
 	async AfterInit() {
-		this._pinned = !!this.settings.get("trayView.pinned", false);
 		if (!this._settingsWired) {
 			this._settingsWired = true;
 			this.settings.onSettingChange("trayView.pinned", (value) => {
@@ -73,13 +72,15 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 	private revealPinned(win: BrowserWindow) {
 		if (!this._pinned || win.isDestroyed()) return;
 		this.persistMoved.cancel();
-		this.restorePosition(win);
+		// A visible window may have been dragged since _restoredBounds was read; leave it where it is.
+		const moveBack = !win.isVisible();
+		if (moveBack) this.restorePosition(win);
 		this.suppressBlur(2000);
 		this.applyPinFlags(win);
 		if (win.isMinimized()) win.restore();
 		win.show();
 		win.moveTop();
-		this.restorePosition(win);
+		if (moveBack) this.restorePosition(win);
 		this.emitState(true);
 	}
 
@@ -145,8 +146,6 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 			});
 
 			win.setResizable(false);
-			win.setMinimizable(false);
-			win.setMaximizable(false);
 			win.webContents.setBackgroundThrottling(false);
 
 			const { state, saveState, restored } = await wrapWindowHandler(win, "trayview", {
@@ -226,14 +225,13 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 		this.suppressBlur(400);
 		win.setMovable(this._pinned);
 		this.assertAlwaysOnTop(win);
+		win.setSkipTaskbar(true);
 		if (this._pinned) {
-			win.setSkipTaskbar(false);
 			win.setVisibleOnAllWorkspaces(true, {
 				visibleOnFullScreen: true,
 				skipTransformProcessType: true,
 			});
 		} else {
-			win.setSkipTaskbar(true);
 			win.setVisibleOnAllWorkspaces(false);
 		}
 	}
