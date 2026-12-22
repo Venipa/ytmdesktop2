@@ -1,3 +1,4 @@
+import { isPremiumPage } from "@main/domain/premiumPage";
 import { applyYoutubeZoom, bindYoutubeWebContents, TOOLBAR_HEIGHT } from "@main/domain/uiZoom";
 import { defaultUrl, isDevelopment, isProdDebug, isProduction } from "@main/infra/devUtils";
 import { toChromeUserAgent } from "@main/infra/userAgent";
@@ -22,17 +23,6 @@ function isChromecastSettingEnabled(): boolean {
 	} catch {
 		return false;
 	}
-}
-
-export function isGoogleLoginUrl(url: URL): boolean {
-	return /^accounts\.google\.(\w+)/.test(url.hostname);
-}
-export function isPreventedNavOrRedirect(url: URL): boolean {
-	return (
-		/^(?!consent\.youtube\.com|accounts\.youtube\.com|music\.youtube\.com|accounts\.google\.\w+)$/.test(url.hostname) &&
-		!/^(www\.youtube\.com|youtube\.com)\/(premium|musicpremium)$/i.test(url.hostname + url.pathname) &&
-		!url.hostname.match(/^accounts\.google\.(\w+)$/)
-	);
 }
 
 const GOOGLE_LOGIN_URL =
@@ -235,6 +225,9 @@ export class WindowManager {
 			if (location?.match(/^https?\:\/\/(accounts)?.google.([a-z]+)/)) {
 				ev.preventDefault();
 				this.handleGoogleLogin(location, view);
+			} else if (isPremiumPage(location)) {
+				// YTM sends signed-out users here with its own script, not a server redirect.
+				void this.loginOnPremiumPage(view);
 			}
 		});
 
@@ -248,16 +241,7 @@ export class WindowManager {
 		});
 		// Handle YouTube Music View redirects that may require premium subscription
 		view.webContents.on("will-redirect", (event) => {
-			const url = new URL(event.url);
-			if (isPreventedNavOrRedirect(url)) {
-				event.preventDefault();
-				logger.info(`Handling YouTube Music View navigation: ${event.url}`);
-			}
-
-			if (/^(?:www\.)?youtube\.com\/(?:premium|musicpremium)$/i.test(url.hostname + url.pathname)) {
-				// Redirecting to Google sign-in page for YouTube Music access, maybe require premium subscription
-				this.handleGoogleLogin(GOOGLE_LOGIN_URL, view);
-			}
+			if (isPremiumPage(event.url)) void this.loginOnPremiumPage(view);
 		});
 		// view.webContents.on("did-finish-load", () => {
 		// 	if (this._youtubeReady) return;
@@ -268,6 +252,17 @@ export class WindowManager {
 		// 	}, 2500);
 		// });
 		view.webContents.on("page-title-updated", (ev, title) => view.webContents.emit("window-title-updated", title));
+	}
+
+	/** Signed-out users get the login; signed-in users without Premium keep YouTube's page. */
+	private async loginOnPremiumPage(view: WebContentsView) {
+		if (this.isGoogleLoginProcessing) return;
+		const cookies = await view.webContents.session.cookies
+			.get({ url: "https://www.youtube.com", name: "SAPISID" })
+			.catch(() => []);
+		// Re-check: a second navigation may have started the login while the cookies were read.
+		if (cookies.length > 0 || this.isGoogleLoginProcessing) return;
+		await this.handleGoogleLogin(GOOGLE_LOGIN_URL, view);
 	}
 
 	private async handleGoogleLogin(location: string, view: WebContentsView) {
@@ -291,14 +286,14 @@ export class WindowManager {
 	}
 	private setupViewEvents(viewsReady: Promise<void>) {
 		const handleLoadEnd = () => {
-			if (!this.mainWindow || !this.loadingView || !this.views) return;
+			if (!this.mainWindow || this.mainWindow.isDestroyed() || !this.loadingView || !this.views) return;
 			this.mainWindow.contentView.removeChildView(this.loadingView);
 			this.mainWindow.contentView.addChildView(this.views.toolbarView);
 			this._youtubeReady = true;
 			applyYoutubeZoom();
 		};
 		const handleLoadStart = debounce(() => {
-			if (!this.mainWindow || !this.loadingView || !this.views) return;
+			if (!this.mainWindow || this.mainWindow.isDestroyed() || !this.loadingView || !this.views) return;
 			if (!this.mainWindow.contentView.children?.find((x) => this.loadingView?.webContents && x === this.loadingView)) {
 				this.mainWindow.contentView.addChildView(this.loadingView);
 			}
