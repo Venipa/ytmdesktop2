@@ -42,6 +42,8 @@ const defaultSettings = {
 	},
 	trayView: {
 		pinned: false,
+		/** Needs app.minimizeTrayOverride. Open Tray View while the main window is hidden to the tray or minimized; it closes when the window comes back. */
+		openOnHide: false,
 	},
 	volumeRatio: {
 		enabled: false,

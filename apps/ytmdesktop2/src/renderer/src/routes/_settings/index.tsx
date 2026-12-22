@@ -1,4 +1,4 @@
-import { RiRocketLine } from "@remixicon/react";
+import { RiInboxArchiveLine, RiRocketLine } from "@remixicon/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SettingsCheckbox } from "@/components/settings-checkbox";
 import { SettingsAdvanced, SettingsFeature, SettingsFeatureIcon, SettingsGroup } from "@/components/settings-group";
@@ -16,6 +16,7 @@ const APPLICATION_ADVANCED = [["app.cpuTamer", true]] as const;
 function GenericSettingsPage() {
 	const [getStartedEnabled, setGetStartedEnabled, { isPending: getStartedPending }] = useSettingsState("app.getstarted", false);
 	const [appAutostartEnabled, , { isPending: autostartPending }] = useSettingsState("app.autostart", false);
+	const [closeToTray] = useSettingsState("app.minimizeTrayOverride", false);
 
 	return (
 		<>
@@ -41,26 +42,45 @@ function GenericSettingsPage() {
 			<SettingsGroup
 				title="Application"
 				feature={
-					<SettingsFeature
-						control={
-							<SettingsCheckbox
-								configKey="app.autostart"
-								icon={<SettingsFeatureIcon icon={RiRocketLine} active={appAutostartEnabled} />}
-								description="Launch YouTube Music when you sign in."
-							>
-								Enable autostart
+					<>
+						<SettingsFeature
+							control={
+								<SettingsCheckbox
+									configKey="app.autostart"
+									icon={<SettingsFeatureIcon icon={RiRocketLine} active={appAutostartEnabled} />}
+									description="Launch YouTube Music when you sign in."
+								>
+									Enable autostart
+								</SettingsCheckbox>
+							}
+						>
+							<SettingsCheckbox configKey="app.autostartMinimized" nested disabled={!appAutostartEnabled || autostartPending}>
+								Start minimized
 							</SettingsCheckbox>
-						}
-					>
-						<SettingsCheckbox configKey="app.autostartMinimized" nested disabled={!appAutostartEnabled || autostartPending}>
-							Start minimized
-						</SettingsCheckbox>
-					</SettingsFeature>
+						</SettingsFeature>
+						<SettingsFeature
+							control={
+								<SettingsCheckbox
+									configKey="app.minimizeTrayOverride"
+									icon={<SettingsFeatureIcon icon={RiInboxArchiveLine} active={closeToTray} />}
+									description="Close window to tray instead of quitting."
+								>
+									Minimize to tray on close
+								</SettingsCheckbox>
+							}
+						>
+							<SettingsCheckbox
+								configKey="trayView.openOnHide"
+								nested
+								disabled={!closeToTray}
+								description="Opens next to the tray icon and closes when the window comes back."
+							>
+								Show Tray View while the window is hidden
+							</SettingsCheckbox>
+						</SettingsFeature>
+					</>
 				}
 			>
-				<SettingsCheckbox configKey="app.minimizeTrayOverride" description="Close window to tray instead of quitting.">
-					Minimize to tray on close
-				</SettingsCheckbox>
 				<SettingsCheckbox configKey="app.disableHardwareAccel" description="Requires an app restart to apply.">
 					Disable hardware acceleration
 				</SettingsCheckbox>

@@ -31,6 +31,9 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 	private persistMoved = debounce(() => this._saveWindowState?.(), 250);
 	private _settingsWired = false;
 	private _queueOpen = false;
+	/** Opened by openOnHide: survives blur, closes when the main window comes back. */
+	private _autoShown = false;
+	private _boundMain: BrowserWindow | null = null;
 
 	constructor(_app: App) {
 		super("trayView");
@@ -45,6 +48,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 	}
 
 	async AfterInit() {
+		this.bindMainWindow();
 		if (!this._settingsWired) {
 			this._settingsWired = true;
 			this.settings.onSettingChange("trayView.pinned", (value) => {
@@ -66,6 +70,38 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 		} catch (err) {
 			this.logger.error("trayView restore failed", err);
 		}
+	}
+
+	/** AfterInit re-runs on window reload; bind each main window once. */
+	private bindMainWindow() {
+		const main = this.windowContext.main;
+		if (!main || main.isDestroyed() || main === this._boundMain) return;
+		this._boundMain = main;
+		const onHidden = () => void this.autoOpen();
+		const onBack = () => this.autoClose();
+		main.on("hide", onHidden);
+		main.on("minimize", onHidden);
+		main.on("show", onBack);
+		main.on("restore", onBack);
+	}
+
+	private async autoOpen() {
+		if (this._pinned || isAppQuitting()) return;
+		if (!this.settings.get("app.minimizeTrayOverride", false) || !this.settings.get("trayView.openOnHide", false)) return;
+		try {
+			const win = await this.ensureWindow();
+			if (win.isVisible()) return;
+			this.present(win);
+			this._autoShown = true;
+			this.emitState(true);
+		} catch (err) {
+			this.logger.error("trayView auto open failed", err);
+		}
+	}
+
+	private autoClose() {
+		if (!this._autoShown) return;
+		void this.hide();
 	}
 
 	/** Do not hide() before first show — skipTaskbar HWND never maps. */
@@ -164,6 +200,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 
 			const dismiss = () => {
 				if (this._pinned) return;
+				this._autoShown = false;
 				win.hide();
 				this.emitState(false);
 			};
@@ -179,7 +216,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 					this.assertAlwaysOnTop(win);
 					return;
 				}
-				if (Date.now() < this._suppressBlurUntil) return;
+				if (Date.now() < this._suppressBlurUntil || this._autoShown) return;
 				this._blurHiddenAt = Date.now();
 				dismiss();
 			});
@@ -284,6 +321,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 
 	async open(): Promise<number> {
 		const win = await this.ensureWindow();
+		this._autoShown = false;
 		this.present(win);
 		this.emitState(true);
 		return win.id;
@@ -298,6 +336,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 
 	async hide(): Promise<void> {
 		if (this._pinned) return;
+		this._autoShown = false;
 		const win = this.getWindow();
 		if (!win) return;
 		if (win.isVisible()) win.hide();
@@ -323,6 +362,7 @@ export default class TrayViewProvider extends BaseProvider implements AfterInit,
 			return win.id;
 		}
 		const blurJustHid = Date.now() - this._blurHiddenAt < 400;
+		this._autoShown = false;
 		if (win.isVisible() || blurJustHid) {
 			if (win.isVisible()) win.hide();
 			this._blurHiddenAt = 0;
