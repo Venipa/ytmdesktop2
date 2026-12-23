@@ -14,7 +14,7 @@ import {
 	type LyricsOverlayWindowState,
 	readLyricsOverlaySettings,
 } from "@shared/lyrics/overlay";
-import { BrowserWindow, type Rectangle, screen } from "electron";
+import { BrowserWindow, powerMonitor, type Rectangle, screen } from "electron";
 import { debounce } from "lodash-es";
 
 /** Gap between the overlay's bottom edge and the taskbar when no saved position exists. */
@@ -64,7 +64,18 @@ export default class LyricsProvider extends BaseProvider implements AfterInit, O
 	private _clock: LyricsOverlayClock | null = null;
 	private _saveOverlayBounds: (() => void) | null = null;
 	private _settingsWired = false;
-	private persistOverlayBounds = debounce(() => this._saveOverlayBounds?.(), 250);
+	private _displayWired = false;
+	/** Where the user put the overlay. Windows moves it on lock or monitor changes; we move it back. */
+	private _overlayHome: Rectangle | null = null;
+	private persistOverlayBounds = debounce(() => {
+		const win = this.getOverlayWindow();
+		if (win) this._overlayHome = win.getBounds();
+		this._saveOverlayBounds?.();
+	}, 250);
+	private restoreOverlayHome = debounce(() => {
+		const win = this.getOverlayWindow();
+		if (win && this._overlayHome) win.setBounds(clampToWorkArea(this._overlayHome));
+	}, 500);
 
 	constructor() {
 		super("lyrics");
@@ -190,10 +201,11 @@ export default class LyricsProvider extends BaseProvider implements AfterInit, O
 	}
 
 	closeOverlay(): void {
-		this.persistOverlayBounds.cancel();
+		// Save only a pending user move: the current spot may be where Windows pushed the window.
+		this.persistOverlayBounds.flush();
+		this.restoreOverlayHome.cancel();
 		const win = this.getOverlayWindow();
 		if (!win) return;
-		this._saveOverlayBounds?.();
 		this._saveOverlayBounds = null;
 		win.destroy();
 		this._overlayWindow = undefined;
@@ -251,15 +263,36 @@ export default class LyricsProvider extends BaseProvider implements AfterInit, O
 			win.setMenuBarVisibility(false);
 			win.webContents.setBackgroundThrottling(false);
 
-			const { state, saveState, restored } = await wrapWindowHandler(win, "lyrics-overlay", {
+			// Only user moves are saved (via persistOverlayBounds), never the spot the window has when it closes.
+			let userSave = false;
+			const { saved, saveState, restored } = await wrapWindowHandler(win, "lyrics-overlay", {
 				width: LYRICS_OVERLAY_DEFAULT_SIZE.width,
 				height: LYRICS_OVERLAY_DEFAULT_SIZE.height,
+				persist: () => userSave,
 			});
-			this._saveOverlayBounds = saveState;
-			if (restored && typeof state?.x === "number" && typeof state?.y === "number") {
-				win.setBounds(clampToWorkArea({ x: state.x, y: state.y, width: state.width, height: state.height }));
+			this._saveOverlayBounds = () => {
+				userSave = true;
+				try {
+					saveState();
+				} finally {
+					userSave = false;
+				}
+			};
+			// Clamp the saved rectangle ourselves: a window pushed past the screen edge stays in that corner.
+			if (restored && saved) {
+				win.setBounds(clampToWorkArea({ x: saved.x, y: saved.y, width: saved.width, height: saved.height }));
 			} else {
 				win.setBounds(bottomCenterBounds(LYRICS_OVERLAY_DEFAULT_SIZE.width, LYRICS_OVERLAY_DEFAULT_SIZE.height));
+			}
+			this._overlayHome = win.getBounds();
+			if (!this._displayWired) {
+				// `screen` needs a ready app, so wire this here instead of in the constructor.
+				this._displayWired = true;
+				const back = () => this.restoreOverlayHome();
+				screen.on("display-added", back);
+				screen.on("display-removed", back);
+				screen.on("display-metrics-changed", back);
+				powerMonitor.on("unlock-screen", back);
 			}
 			win.on("moved", () => this.persistOverlayBounds());
 			win.on("resized", () => this.persistOverlayBounds());

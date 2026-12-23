@@ -249,18 +249,16 @@ export async function wrapWindowHandler(
 		);
 	};
 
+	// Centre on the primary display; the old math ((w - w) / 2) always gave 0,0, the top left corner.
 	const resetToDefaults = () => {
-		const bounds = win.getBounds();
+		const area = screen.getPrimaryDisplay().workArea;
 		const { width, height } = getSizeOfWindowNative(win);
-		return Object.assign(
-			{},
-			{
-				x: (bounds.width - width) / 2,
-				y: (bounds.height - height) / 2,
-				width,
-				height,
-			},
-		);
+		return {
+			x: Math.round(area.x + (area.width - width) / 2),
+			y: Math.round(area.y + (area.height - height) / 2),
+			width,
+			height,
+		};
 	};
 
 	const ensureVisibleOnSomeDisplay = (windowState) => {
@@ -291,7 +289,8 @@ export async function wrapWindowHandler(
 		displayScaleFactor: platform.isWindows && state ? screen.getDisplayNearestPoint({ x: state.x, y: state.y }).scaleFactor : 1,
 	});
 	win.on("close", saveState);
-	return { state, saveState, restored };
+	/** saved: the stored rectangle before the on-screen check, for windows that clamp it themselves. */
+	return { state, saveState, restored, saved: raw as typeof state };
 }
 export async function onWindowLoad(
 	win: WebContentsView | BrowserWindow,
