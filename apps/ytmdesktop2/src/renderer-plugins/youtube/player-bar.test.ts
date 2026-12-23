@@ -54,6 +54,12 @@ describe("new player bar", () => {
 		expect(await trackControls.dislike(true)).toBe(true);
 	});
 
+	it("says why when YouTube gives no way to like the song", async () => {
+		newBar();
+		vi.stubGlobal("window", { __YTMD_HOOK__: { ytmPlayerBar: { playerApi: { ...player, isReady: () => true, getVideoData: () => ({ video_id: "x" }) } } } });
+		await expect(trackControls.like(true)).rejects.toThrow("no like button or like data (song x, store found)");
+	});
+
 	it("takes the playing song from the queue", () => {
 		newBar();
 		expect(readPlayingItem()).toEqual({ id: "b" });

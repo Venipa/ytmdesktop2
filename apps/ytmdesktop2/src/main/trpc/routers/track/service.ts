@@ -240,17 +240,28 @@ export class TrackService {
 		return this.trackState;
 	}
 
+	/** Undo the early like/dislike patch when YouTube never got the click. */
+	private revertLikeOnError(before: TrackState | null) {
+		const snapshot = before && { id: before.id, liked: before.liked, disliked: before.disliked };
+		return (error: unknown): never => {
+			if (snapshot && this._trackState?.id === snapshot.id) this.patchTrackState({ liked: snapshot.liked, disliked: snapshot.disliked });
+			throw error;
+		};
+	}
+
 	async postTrackLike(like: boolean): Promise<boolean | null> {
+		const revert = this.revertLikeOnError(this._trackState);
 		this.patchTrackState(like ? { liked: true, disliked: false } : { liked: false });
-		const liked = await this.executeCommand<boolean>("like", like);
+		const liked = await this.executeCommand<boolean>("like", like).catch(revert);
 		const resolved = typeof liked === "boolean" ? liked : like;
 		this.patchTrackState(resolved ? { liked: true, disliked: false } : { liked: false });
 		return resolved;
 	}
 
 	async postTrackDisLike(dislike: boolean): Promise<boolean | null> {
+		const revert = this.revertLikeOnError(this._trackState);
 		this.patchTrackState(dislike ? { disliked: true, liked: false } : { disliked: false });
-		const disliked = await this.executeCommand<boolean>("dislike", dislike);
+		const disliked = await this.executeCommand<boolean>("dislike", dislike).catch(revert);
 		const resolved = typeof disliked === "boolean" ? disliked : dislike;
 		this.patchTrackState(resolved ? { disliked: true, liked: false } : { disliked: false });
 		return resolved;

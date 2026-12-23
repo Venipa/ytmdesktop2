@@ -1,8 +1,8 @@
 import { trackControls } from "./api-controls.cmds";
-import { readActiveVideoId, readLikeStatus } from "./ytm-like-status";
-import { resolveYtmStore } from "./ytm-store";
 import { getPagePlayerApi } from "./world0/context";
 import type { RendererPluginRegistration } from "./world0/types";
+import { readActiveVideoId, readLikeStatus } from "./ytm-like-status";
+import { resolveYtmStore } from "./ytm-store";
 
 const SKIP_DISLIKED_KEY = "player.skipDisliked";
 const STORE_HOOK_MS = 250;
@@ -62,6 +62,8 @@ const trackLikeRenderer: RendererPluginRegistration = {
 		};
 
 		const sync = (id?: string | null) => {
+			// The first 20 s can pass before a slow page has its store; keep trying on every song change.
+			if (!unsubStore) bindStore();
 			const videoId = id || readActiveVideoId() || watchVideoId;
 			if (!videoId) return;
 			if (videoId !== watchVideoId) {

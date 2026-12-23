@@ -159,7 +159,8 @@ async function setLike(key: keyof typeof LIKE_BUTTONS, wanted: boolean): Promise
 	else {
 		// The new player bar has no like button on some accounts.
 		const endpoint = readLikeEndpoint(videoId, wanted ? (key === "liked" ? "LIKE" : "DISLIKE") : "INDIFFERENT");
-		if (!endpoint) return current;
+		// Fail loudly: a silent no-op left #283 without any log line.
+		if (!endpoint) throw new Error(`no like button or like data (song ${videoId ?? "none"}, store ${resolveYtmStore() ? "found" : "missing"})`);
 		// A refused request shows in the like state that waitLike reads.
 		sendServiceRequest(endpoint)?.then(undefined, () => undefined);
 	}
