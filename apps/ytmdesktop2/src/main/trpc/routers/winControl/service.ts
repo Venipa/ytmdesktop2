@@ -76,7 +76,9 @@ export default class WinControlProvider extends BaseProvider implements AfterIni
 		this.windowContext.main.setProgressBar(progress > 0.0 ? progress / 100 : 0, { mode: platform.isWindows ? (playing ? "normal" : "paused") : "normal" });
 	}
 	async OnDestroy() {
-		this.windowContext.main.setThumbarButtons([]);
+		if (platform.isWindows && this.windowContext?.main && !this.windowContext.main.isDestroyed()) {
+			this.windowContext.main.setThumbarButtons([]);
+		}
 		this.disposeEvents();
 	}
 	private disposeEvents() {

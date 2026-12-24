@@ -7,7 +7,7 @@ import { BrowserWindowViews } from "@main/windows/mappedWindow";
 import { logger } from "@shared/utils/console";
 import { app, powerMonitor } from "electron";
 import { autoUpdater } from "electron-updater";
-import { isAppQuitting, markAppQuitting, shouldCancelWindowClose } from "./quitPolicy";
+import { isAppQuitting, markAppQuitting, shouldCancelWindowClose, shouldHideToTray } from "./quitPolicy";
 import { setTrayState } from "./trayState";
 
 let cleanupPromise: Promise<void> | null = null;
@@ -34,7 +34,9 @@ async function finishQuit(then: () => void) {
 	if (isAppQuitting()) return;
 	markAppQuitting();
 	await ensureCleanup();
-	then();
+	// Defer past the current turn so an outer before-quit handler (whose preventDefault
+	// resets Electron's internal is_quitting_ to false on return) finishes unwinding first.
+	setImmediate(then);
 }
 
 function hideToTray(mainWindow: BrowserWindowViews<any, any>) {
@@ -64,10 +66,17 @@ export function attachQuitHandler(mainWindow: BrowserWindowViews<any, any>, serv
 	services = serviceCollection;
 	const getSettingsProvider = () => serviceCollection.getTypedProvider("settings");
 	const isMinimizeToTrayEnabled = () => !!getSettingsProvider()?.get("app.minimizeTrayOverride");
-	const shouldHideToTray = (forceQuit: boolean) => isMinimizeToTrayEnabled() && !forceQuit && !isAppQuitting();
 
 	const requestQuit = async (forceQuit: boolean = false) => {
-		if (shouldHideToTray(forceQuit)) {
+		if (
+			shouldHideToTray({
+				trigger: "ipc-quit",
+				minimizeToTray: isMinimizeToTrayEnabled(),
+				isMacOS: platform.isMacOS,
+				forceQuit,
+				quitting: isAppQuitting(),
+			})
+		) {
 			hideToTray(mainWindow);
 			return;
 		}
@@ -80,8 +89,15 @@ export function attachQuitHandler(mainWindow: BrowserWindowViews<any, any>, serv
 	});
 
 	mainWindow.main.on("close", (ev) => {
-		if (!shouldCancelWindowClose({ quitting: isAppQuitting(), hideToTray: shouldHideToTray(false) })) return;
-		if (shouldHideToTray(false)) {
+		const hideToTrayOnClose = shouldHideToTray({
+			trigger: "window-close",
+			minimizeToTray: isMinimizeToTrayEnabled(),
+			isMacOS: platform.isMacOS,
+			forceQuit: false,
+			quitting: isAppQuitting(),
+		});
+		if (!shouldCancelWindowClose({ quitting: isAppQuitting(), hideToTray: hideToTrayOnClose })) return;
+		if (hideToTrayOnClose) {
 			ev.preventDefault();
 			hideToTray(mainWindow);
 			return;
@@ -91,8 +107,15 @@ export function attachQuitHandler(mainWindow: BrowserWindowViews<any, any>, serv
 	});
 
 	app.on("before-quit", (ev) => {
-		if (!shouldCancelWindowClose({ quitting: isAppQuitting(), hideToTray: shouldHideToTray(false) })) return;
-		if (shouldHideToTray(false)) {
+		const hideToTrayOnQuit = shouldHideToTray({
+			trigger: "before-quit",
+			minimizeToTray: isMinimizeToTrayEnabled(),
+			isMacOS: platform.isMacOS,
+			forceQuit: false,
+			quitting: isAppQuitting(),
+		});
+		if (!shouldCancelWindowClose({ quitting: isAppQuitting(), hideToTray: hideToTrayOnQuit })) return;
+		if (hideToTrayOnQuit) {
 			ev.preventDefault();
 			hideToTray(mainWindow);
 			return;
@@ -105,7 +128,11 @@ export function attachQuitHandler(mainWindow: BrowserWindowViews<any, any>, serv
 	powerMonitor.on("shutdown", () => void requestQuit(true));
 
 	app.on("window-all-closed", () => {
-		if (!platform.isMacOS || isAppQuitting()) {
+		if (isAppQuitting()) {
+			void ensureCleanup().then(() => setImmediate(() => app.quit()));
+			return;
+		}
+		if (!platform.isMacOS) {
 			void requestQuit(true);
 		}
 	});
