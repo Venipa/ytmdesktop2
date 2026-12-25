@@ -66,7 +66,7 @@ describe("new player bar", () => {
 	it("says why when no song is playing", async () => {
 		newBar();
 		vi.stubGlobal("window", { __YTMD_HOOK__: { ytmPlayerBar: { playerApi: { ...player, isReady: () => true, getVideoData: () => ({}) } } } });
-		await expect(trackControls.like(true)).rejects.toThrow("song none");
+		await expect(trackControls.like(true)).rejects.toThrow("no song is playing");
 	});
 
 	it("takes the playing song from the queue", () => {
