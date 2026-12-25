@@ -32,7 +32,7 @@ function statusFromCode(code: string | undefined): YtmLikeStatus | null {
 	return null;
 }
 
-type LikeEndpoint = { likeEndpoint?: { status?: string } };
+type LikeEndpoint = { likeEndpoint?: { status?: string; target?: { videoId?: string } } };
 type LikeButton = { target: string | undefined; status: YtmLikeStatus; endpoints: LikeEndpoint[] };
 
 function findLikeButton(root: unknown, isThisSong: (target: string | undefined) => boolean, depth = 0, seen = new WeakSet<object>()): LikeButton | null {
@@ -69,7 +69,14 @@ function pageLikeButton(videoId: string): LikeButton | null {
 
 /** The request YouTube's own button sends to change the like. */
 export function readLikeEndpoint(videoId: string | null, status: YtmLikeStatusCode): LikeEndpoint | undefined {
-	return videoId ? pageLikeButton(videoId)?.endpoints.find((endpoint) => endpoint.likeEndpoint?.status === status) : undefined;
+	if (!videoId) return undefined;
+	const button = pageLikeButton(videoId);
+	// Some accounts get no like data on the page (#283); YouTube accepts the bare request too.
+	return (
+		button?.endpoints.find((endpoint) => endpoint.likeEndpoint?.status === status) ?? {
+			likeEndpoint: { status, target: { videoId: button?.target ?? videoId } },
+		}
+	);
 }
 
 export function readLikeStatus(videoId: string | null = readActiveVideoId()): YtmLikeStatus {

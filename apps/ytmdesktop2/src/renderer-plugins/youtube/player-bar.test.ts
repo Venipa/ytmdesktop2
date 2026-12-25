@@ -16,7 +16,10 @@ function newBar() {
 	const elements: Record<string, unknown> = {
 		"#queue": { queue: { store: { store }, shuffle: () => (queue.shuffleEnabled = !queue.shuffleEnabled) } },
 		'ytmusic-app-layout>[slot="player-bar"]': {
-			dispatchEvent: (event: CustomEvent) => (videos.b = event.detail.args[1].likeEndpoint.status),
+			dispatchEvent: (event: CustomEvent) => {
+				const like = event.detail.args[1].likeEndpoint;
+				videos[like.target?.videoId ?? "b"] = like.status;
+			},
 		},
 		"ytmusic-miniplayer .ytmusicPlayerControlsRepeatButton button": {
 			click: () => (queue.repeatMode = MODES[(MODES.indexOf(queue.repeatMode) + 1) % 3]),
@@ -54,10 +57,16 @@ describe("new player bar", () => {
 		expect(await trackControls.dislike(true)).toBe(true);
 	});
 
-	it("says why when YouTube gives no way to like the song", async () => {
+	it("likes a song the page has no like data for (#283)", async () => {
 		newBar();
 		vi.stubGlobal("window", { __YTMD_HOOK__: { ytmPlayerBar: { playerApi: { ...player, isReady: () => true, getVideoData: () => ({ video_id: "x" }) } } } });
-		await expect(trackControls.like(true)).rejects.toThrow("no like button or like data (song x, store found)");
+		expect(await trackControls.like(true)).toBe(true);
+	});
+
+	it("says why when no song is playing", async () => {
+		newBar();
+		vi.stubGlobal("window", { __YTMD_HOOK__: { ytmPlayerBar: { playerApi: { ...player, isReady: () => true, getVideoData: () => ({}) } } } });
+		await expect(trackControls.like(true)).rejects.toThrow("song none");
 	});
 
 	it("takes the playing song from the queue", () => {
