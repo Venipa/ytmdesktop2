@@ -1,7 +1,7 @@
 import { createEventCollection, createServiceCollection } from "@main/core/serviceCollection";
 import { attachQuitHandler } from "@main/handlers/quitHandler";
 import { isAppQuitting } from "@main/handlers/quitPolicy";
-import { attachTrayState } from "@main/handlers/trayState";
+import { attachTrayState, setTrayState } from "@main/handlers/trayState";
 import { initializeCustomElectronEnvironment } from "@main/infra/electron";
 import { serverMain } from "@main/ipc/serverEvents";
 import { runLifecycle, setLifecycleContext } from "@main/lifecycle";
@@ -83,7 +83,7 @@ const runApp = async function () {
 	const windowManager = new WindowManager();
 	let mainWindow: ReturnType<typeof windowManager.createRootWindow> extends Promise<infer T> ? T : never;
 
-	const reactivate = async () => {
+	const reactivate = async (_ev: Electron.Event, hasVisibleWindows: boolean) => {
 		if (isAppQuitting()) return;
 		if (BrowserWindow.getAllWindows().length === 0) {
 			mainWindow = await windowManager.createRootWindow();
@@ -101,10 +101,16 @@ const runApp = async function () {
 				await serviceCollection.exec("AfterInit");
 				await runLifecycle("afterInit");
 			}
+			return;
+		}
+		if (!hasVisibleWindows && mainWindow?.main && !mainWindow.main.isDestroyed()) {
+			setTrayState("visible");
+			if (mainWindow.main.isMinimized()) mainWindow.main.restore();
+			mainWindow.main.focus();
 		}
 	};
 
-	app.on("activate", reactivate); // runs when the app is activated (e.g. when the app is brought back from the background)
+	app.on("activate", (ev, hasVisibleWindows) => void reactivate(ev, hasVisibleWindows)); // runs when the app is activated (e.g. when the app is brought back from the background)
 	app.on("ready", async () => {
 		thumbnailCache.registerProtocol();
 		await waitMs(); // next tick
